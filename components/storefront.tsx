@@ -94,9 +94,7 @@ export default function Storefront({
               Shop all <ArrowRight aria-hidden="true" size={12} strokeWidth={1.6} />
             </Link>
             <Link className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.12em]" href="/collections">Collections</Link>
-            <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.12em]" href="#community">Customer looks</a>
             <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.12em]" href="#story">Our story</a>
-            <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.12em]" href="#care">Hijab care</a>
           </nav>
 
           <a href="#top" aria-label="Zaira Modesty home" className="absolute left-1/2 order-3 -translate-x-1/2 text-center xl:static xl:col-start-2 xl:row-start-1 xl:ml-0 xl:translate-x-0 xl:justify-self-center">
@@ -117,11 +115,14 @@ export default function Storefront({
             </button>
             <Link
               href={isOwner ? '/admin' : '/login'}
-              className="icon-button rounded-full border border-[#e4d8cb] bg-white/70 transition-colors hover:border-[#c6a58e] hover:bg-white max-[360px]:h-9 max-[360px]:w-9"
+              className="inline-flex min-h-10 items-center justify-center px-1 text-[#67594e] transition-colors hover:text-[#a85f4b]"
               aria-label={isOwner ? 'Owner dashboard' : 'Owner sign in'}
               title={isOwner ? 'Owner dashboard' : 'Owner sign in'}
             >
-              <UserRound size={18} strokeWidth={1.5} />
+              <UserRound className="sm:hidden" size={18} strokeWidth={1.5} />
+              <span className="hidden whitespace-nowrap text-[10px] uppercase tracking-[.11em] sm:inline">
+                {isOwner ? 'Dashboard' : 'Owner sign in'}
+              </span>
             </Link>
             <button
               type="button"
