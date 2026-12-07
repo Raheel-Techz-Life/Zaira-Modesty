@@ -76,10 +76,10 @@ export default function Storefront({
       </div>
 
       <header className="sticky top-0 z-30 border-b border-[#e8dfd4] bg-[#fbf8f3]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between px-5 md:px-10">
+        <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between px-5 md:px-10 lg:h-[92px] lg:pl-16 lg:pr-5">
           <button
             type="button"
-            className="inline-flex h-10 w-10 items-center justify-start xl:hidden"
+            className="inline-flex h-10 w-10 items-center justify-start lg:hidden"
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
@@ -87,21 +87,21 @@ export default function Storefront({
             {menuOpen ? <X size={21} strokeWidth={1.5} /> : <Menu size={21} strokeWidth={1.5} />}
           </button>
 
-          <nav aria-label="Main navigation" className="hidden items-center gap-8 xl:flex">
-            <Link className="nav-link" href="/collections">Shop all</Link>
-            <Link className="nav-link" href="/collections">Collections</Link>
-            <a className="nav-link" href="#community">Customer looks</a>
-            <a className="nav-link" href="#story">Our story</a>
-            <a className="nav-link" href="#care">Hijab care</a>
+          <nav aria-label="Main navigation" className="order-1 hidden flex-1 items-center justify-between gap-4 lg:flex lg:gap-0">
+            <Link className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em]" href="/collections">Shop all</Link>
+            <Link className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em]" href="/collections">Collections</Link>
+            <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em]" href="#community">Customer looks</a>
+            <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em]" href="#story">Our story</a>
+            <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em]" href="#care">Hijab care</a>
           </nav>
 
-          <a href="#top" aria-label="Zaira Modesty home" className="absolute left-1/2 -translate-x-1/2 text-center">
-            <span className="block font-serif text-[23px] leading-none tracking-[.14em] sm:text-[25px] sm:tracking-[.18em]">ZAIRA</span>
-            <span className="mt-1.5 block text-[8px] uppercase tracking-[.52em]">Modesty</span>
+          <a href="#top" aria-label="Zaira Modesty home" className="absolute left-1/2 order-3 -translate-x-1/2 text-center lg:static lg:ml-8 lg:translate-x-0">
+            <span className="block font-serif text-[23px] leading-none tracking-[.14em] sm:text-[25px] sm:tracking-[.18em] lg:text-[35px]">ZAIRA</span>
+            <span className="mt-1.5 block text-[8px] uppercase tracking-[.52em] lg:mt-2 lg:text-[9px]">Modesty</span>
           </a>
 
-          <div className="ml-auto flex items-center gap-1 max-[360px]:gap-0">
-            <button type="button" className="icon-button max-[360px]:h-9 max-[360px]:w-9" aria-label="Search collection" onClick={focusSearch}>
+          <div className="ml-auto order-2 flex items-center gap-1 max-[360px]:gap-0 lg:ml-5">
+            <button type="button" className="icon-button max-[360px]:h-9 max-[360px]:w-9 lg:hidden" aria-label="Search collection" onClick={focusSearch}>
               <Search size={19} strokeWidth={1.5} />
             </button>
             <button
@@ -121,7 +121,7 @@ export default function Storefront({
         </div>
 
         {menuOpen && (
-          <nav aria-label="Mobile navigation" className="border-t border-[#e8dfd4] bg-[#fbf8f3] px-6 py-5 xl:hidden">
+          <nav aria-label="Mobile navigation" className="border-t border-[#e8dfd4] bg-[#fbf8f3] px-6 py-5 lg:hidden">
             <div className="mx-auto flex max-w-[1440px] flex-col gap-5">
               <Link className="nav-link" href="/collections" onClick={closeMenu}>Shop all</Link>
               <Link className="nav-link" href="/collections" onClick={closeMenu}>Collections</Link>
