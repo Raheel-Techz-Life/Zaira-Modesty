@@ -1,0 +1,199 @@
+create extension if not exists pgcrypto;
+
+create table public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  full_name text,
+  role text not null default 'customer' check (role in ('customer','admin')),
+  created_at timestamptz not null default now()
+);
+
+create table public.categories (
+  id uuid primary key default gen_random_uuid(), name text not null unique, slug text not null unique,
+  active boolean not null default true, created_at timestamptz not null default now()
+);
+create table public.products (
+  id uuid primary key default gen_random_uuid(), category_id uuid references public.categories(id),
+  name text not null, slug text not null unique, description text not null default '',
+  color text not null default '', pattern text not null default '', fabric text not null default '',
+  wear_instructions text not null default '', care_instructions text not null default '',
+  image_url text not null default '', tags text[] not null default '{}',
+  price_paise integer not null check (price_paise >= 0), compare_at_paise integer check (compare_at_paise >= 0),
+  active boolean not null default false, featured boolean not null default false,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+);
+create table public.storefront_content (
+  id text primary key check (id = 'homepage'),
+  content jsonb not null,
+  updated_at timestamptz not null default now()
+);
+create table public.product_images (
+  id uuid primary key default gen_random_uuid(), product_id uuid not null references public.products(id) on delete cascade,
+  storage_path text not null, alt_text text not null default '', sort_order integer not null default 0
+);
+create table public.product_variants (
+  id uuid primary key default gen_random_uuid(), product_id uuid not null references public.products(id) on delete cascade,
+  sku text unique, option_name text not null, option_value text not null, stock integer not null default 0 check (stock >= 0),
+  price_paise integer check (price_paise >= 0), active boolean not null default true
+);
+create table public.addresses (
+  id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade,
+  recipient_name text not null, phone text not null, line1 text not null, line2 text, city text not null,
+  state text not null, pincode char(6) not null, landmark text, created_at timestamptz not null default now()
+);
+create table public.shipping_rules (
+  id uuid primary key default gen_random_uuid(), pincode char(6), state text, city text,
+  prepaid_available boolean not null default true, cod_available boolean not null default false,
+  shipping_fee_paise integer not null default 0 check (shipping_fee_paise >= 0),
+  cod_fee_paise integer not null default 0 check (cod_fee_paise >= 0), active boolean not null default true
+);
+create table public.orders (
+  id uuid primary key default gen_random_uuid(), order_number text not null unique,
+  user_id uuid references auth.users(id), status text not null default 'pending' check (status in ('pending','confirmed','packed','shipped','delivered','cancelled','refunded')),
+  payment_status text not null default 'unpaid' check (payment_status in ('unpaid','paid','failed','refunded','cod_due')),
+  payment_method text, subtotal_paise integer not null, shipping_paise integer not null default 0,
+  cod_fee_paise integer not null default 0, total_paise integer not null,
+  address_snapshot jsonb not null, shiprocket_order_id text, tracking_url text,
+  created_at timestamptz not null default now()
+);
+create table public.order_items (
+  id uuid primary key default gen_random_uuid(), order_id uuid not null references public.orders(id) on delete cascade,
+  product_id uuid references public.products(id), variant_id uuid references public.product_variants(id),
+  product_name text not null, variant_label text, unit_price_paise integer not null, quantity integer not null check (quantity > 0)
+);
+create table public.payments (
+  id uuid primary key default gen_random_uuid(), order_id uuid not null references public.orders(id) on delete cascade,
+  provider text not null default 'razorpay', provider_order_id text unique, provider_payment_id text unique,
+  signature_verified boolean not null default false, amount_paise integer not null, status text not null default 'created',
+  created_at timestamptz not null default now()
+);
+create table public.reviews (
+  id uuid primary key default gen_random_uuid(), product_id uuid not null references public.products(id) on delete cascade,
+  user_id uuid references auth.users(id), order_item_id uuid references public.order_items(id),
+  rating smallint not null check (rating between 1 and 5), title text, body text not null default '',
+  image_path text,
+  verified_purchase boolean not null default false, published boolean not null default false,
+  created_at timestamptz not null default now(), unique(order_item_id)
+);
+create unique index reviews_customer_product_image_unique
+  on public.reviews(product_id, user_id)
+  where user_id is not null and image_path is not null;
+create index reviews_published_product_created_idx
+  on public.reviews(product_id, created_at desc)
+  where published = true and image_path is not null;
+
+create view public.customer_photo_reviews with (security_barrier = true) as
+  select id, product_id, rating, image_path, created_at
+  from public.reviews
+  where published = true and image_path is not null;
+revoke all on public.reviews from anon;
+grant select on public.reviews to authenticated;
+revoke all on public.customer_photo_reviews from public;
+grant select on public.customer_photo_reviews to anon, authenticated;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('customer-review-images', 'customer-review-images', false, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update set public = false, file_size_limit = 5242880, allowed_mime_types = excluded.allowed_mime_types;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('product-images', 'product-images', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update set public = true, file_size_limit = 5242880, allowed_mime_types = excluded.allowed_mime_types;
+
+alter table public.profiles enable row level security;
+alter table public.categories enable row level security;
+alter table public.products enable row level security;
+alter table public.storefront_content enable row level security;
+alter table public.product_images enable row level security;
+alter table public.product_variants enable row level security;
+alter table public.addresses enable row level security;
+alter table public.shipping_rules enable row level security;
+alter table public.orders enable row level security;
+alter table public.order_items enable row level security;
+alter table public.payments enable row level security;
+alter table public.reviews enable row level security;
+
+-- Public storefront can read only active catalogue and published reviews.
+create policy "public reads active categories" on public.categories for select using (active = true);
+create policy "public reads active products" on public.products for select using (active = true);
+create policy "public reads homepage content" on public.storefront_content for select using (id = 'homepage');
+create policy "public reads images for active products" on public.product_images for select using (exists(select 1 from public.products p where p.id=product_id and p.active=true));
+create policy "public reads active variants" on public.product_variants for select using (active=true and exists(select 1 from public.products p where p.id=product_id and p.active=true));
+-- Customer data and order/payment writes must go through trusted server routes using service role.
+-- Never expose SUPABASE_SERVICE_ROLE_KEY to browser code.
+
+-- Profile creation is automatic; users cannot self-assign admin privileges.
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.profiles (id, full_name, role)
+  values (new.id, coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name'), 'customer')
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+create trigger on_auth_user_created after insert on auth.users
+for each row execute procedure public.handle_new_user();
+
+create or replace function public.is_admin()
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and role = 'admin');
+$$;
+
+create policy "customers read own reviews" on public.reviews for select to authenticated using (user_id = auth.uid());
+create policy "customers submit image reviews" on public.reviews for insert to authenticated
+with check (
+  user_id = auth.uid()
+  and published = false
+  and verified_purchase = false
+  and order_item_id is null
+  and title is null
+  and body = ''
+  and image_path like product_id::text || '/%'
+  and exists (select 1 from public.products p where p.id = product_id and p.active = true)
+  and exists (select 1 from storage.objects o where o.bucket_id = 'customer-review-images' and o.name = image_path and o.owner_id = auth.uid()::text)
+);
+
+create policy "customers upload own review photos" on storage.objects for insert to authenticated
+with check (bucket_id = 'customer-review-images' and owner_id = auth.uid()::text);
+create policy "customers read own review photos" on storage.objects for select to authenticated
+using (bucket_id = 'customer-review-images' and owner_id = auth.uid()::text);
+create policy "customers delete own unlinked review photos" on storage.objects for delete to authenticated
+using (
+  bucket_id = 'customer-review-images'
+  and owner_id = auth.uid()::text
+  and not exists (select 1 from public.reviews r where r.image_path = name)
+);
+create policy "public reads approved review photos" on storage.objects for select to anon, authenticated
+using (
+  bucket_id = 'customer-review-images'
+  and exists (select 1 from public.customer_photo_reviews r where r.image_path = name)
+);
+create policy "admins read customer review photos" on storage.objects for select to authenticated
+using (bucket_id = 'customer-review-images' and public.is_admin());
+create policy "public reads product images" on storage.objects for select to anon, authenticated
+using (bucket_id = 'product-images');
+create policy "admins upload product images" on storage.objects for insert to authenticated
+with check (bucket_id = 'product-images' and public.is_admin());
+create policy "admins update product images" on storage.objects for update to authenticated
+using (bucket_id = 'product-images' and public.is_admin())
+with check (bucket_id = 'product-images' and public.is_admin());
+create policy "admins delete product images" on storage.objects for delete to authenticated
+using (bucket_id = 'product-images' and public.is_admin());
+
+create policy "admins manage profiles" on public.profiles for all using (public.is_admin()) with check (public.is_admin());
+create policy "users read own profile" on public.profiles for select using (id = auth.uid());
+create policy "admins manage categories" on public.categories for all using (public.is_admin()) with check (public.is_admin());
+create policy "admins manage products" on public.products for all using (public.is_admin()) with check (public.is_admin());
+create policy "admins manage storefront content" on public.storefront_content for all using (public.is_admin()) with check (public.is_admin());
+create policy "admins manage product images" on public.product_images for all using (public.is_admin()) with check (public.is_admin());
+create policy "admins manage variants" on public.product_variants for all using (public.is_admin()) with check (public.is_admin());
+create policy "admins manage shipping rules" on public.shipping_rules for all using (public.is_admin()) with check (public.is_admin());
+create policy "users read own addresses" on public.addresses for select using (user_id = auth.uid());
+create policy "users manage own addresses" on public.addresses for insert with check (user_id = auth.uid());
+create policy "users update own addresses" on public.addresses for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "admins manage addresses" on public.addresses for all using (public.is_admin()) with check (public.is_admin());
+create policy "users read own orders" on public.orders for select using (user_id = auth.uid());
+create policy "admins manage orders" on public.orders for all using (public.is_admin()) with check (public.is_admin());
+create policy "users read own order items" on public.order_items for select using (exists(select 1 from public.orders o where o.id=order_id and o.user_id=auth.uid()));
+create policy "admins manage order items" on public.order_items for all using (public.is_admin()) with check (public.is_admin());
+create policy "users read own payments" on public.payments for select using (exists(select 1 from public.orders o where o.id=order_id and o.user_id=auth.uid()));
+create policy "admins manage payments" on public.payments for all using (public.is_admin()) with check (public.is_admin());
+create policy "admins manage reviews" on public.reviews for all using (public.is_admin()) with check (public.is_admin());

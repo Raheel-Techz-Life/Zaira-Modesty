@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: #fbf8f3; color: #342a24; font-family: Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+a { color: inherit; text-decoration: none; }
+::selection { background: #e5d1c3; color: #342a24; }
+:focus-visible { outline: 2px solid #9a6554; outline-offset: 3px; }
+
+.nav-link { color: #67594e; font-size: 10px; letter-spacing: .15em; text-transform: uppercase; transition: color .2s ease; }
+.nav-link:hover { color: #a85f4b; }
+.icon-button { display: inline-flex; height: 42px; width: 42px; align-items: center; justify-content: center; color: #44382f; transition: color .2s ease; }
+.icon-button:hover { color: #a85f4b; }
+.button-primary { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 18px; background: #3a3028; padding: 0 20px; color: #fff; font-size: 9px; letter-spacing: .13em; text-transform: uppercase; transition: background .2s ease; }
+.button-primary:hover { background: #574638; }
+.section-kicker { color: #a26754; font-size: 9px; letter-spacing: .23em; text-transform: uppercase; }
+.section-heading { margin-top: 12px; color: #342a24; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(32px, 4vw, 46px); font-weight: 400; line-height: 1.12; }
+.trust-item { color: #5d5147; font-size: 9px; letter-spacing: .13em; text-transform: uppercase; }
+.trust-item span { margin-right: 10px; color: #ae8268; font-family: Georgia, 'Times New Roman', serif; font-size: 12px; font-style: italic; }
+.care-number { display: inline-flex; height: 30px; width: 30px; align-items: center; justify-content: center; border: 1px solid #c9b5a2; border-radius: 9999px; color: #8d6853; font-family: Georgia, 'Times New Roman', serif; font-size: 11px; }
+.footer-heading { color: #f7f0e8; font-size: 9px; letter-spacing: .19em; text-transform: uppercase; }
+.footer-link { transition: color .2s ease; }
+.footer-link:hover { color: #fff; }
+.admin-label { display: block; color: #786d64; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
