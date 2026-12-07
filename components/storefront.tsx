@@ -78,7 +78,7 @@ export default function Storefront({
       </div>
 
       <header className="sticky top-0 z-30 border-b border-[#e8dfd4] bg-[linear-gradient(110deg,rgba(251,248,243,.98),rgba(255,253,249,.97)_48%,rgba(248,242,234,.98))] shadow-[0_8px_24px_rgba(70,50,35,.05)] backdrop-blur-md">
-        <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between px-5 md:px-10 lg:h-[92px] lg:pl-16 lg:pr-5">
+        <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between px-5 md:px-10 lg:h-[92px] lg:pl-16 lg:pr-5 xl:grid xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:gap-4 xl:pr-16">
           <button
             type="button"
             className="inline-flex h-10 w-10 items-center justify-start lg:hidden"
@@ -89,17 +89,17 @@ export default function Storefront({
             {menuOpen ? <X size={21} strokeWidth={1.5} /> : <Menu size={21} strokeWidth={1.5} />}
           </button>
 
-          <nav aria-label="Main navigation" className="order-1 hidden flex-1 items-center justify-between gap-4 lg:flex lg:gap-0">
-            <Link className="nav-link nav-link-featured whitespace-nowrap lg:text-[13px] lg:tracking-[.18em]" href="/collections">
+          <nav aria-label="Main navigation" className="order-1 hidden flex-1 items-center justify-between gap-4 lg:flex lg:gap-0 xl:col-start-1 xl:row-start-1 xl:flex-none xl:justify-start xl:gap-2">
+            <Link className="nav-link nav-link-featured whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:px-3 xl:py-2 xl:text-[10px] xl:tracking-[.12em]" href="/collections">
               Shop all <ArrowRight aria-hidden="true" size={12} strokeWidth={1.6} />
             </Link>
-            <Link className="nav-link nav-link-divider whitespace-nowrap lg:text-[13px] lg:tracking-[.18em]" href="/collections">Collections</Link>
-            <a className="nav-link nav-link-divider whitespace-nowrap lg:text-[13px] lg:tracking-[.18em]" href="#community">Customer looks</a>
-            <a className="nav-link nav-link-divider whitespace-nowrap lg:text-[13px] lg:tracking-[.18em]" href="#story">Our story</a>
-            <a className="nav-link nav-link-divider whitespace-nowrap lg:text-[13px] lg:tracking-[.18em]" href="#care">Hijab care</a>
+            <Link className="nav-link nav-link-divider whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.12em]" href="/collections">Collections</Link>
+            <a className="nav-link nav-link-divider whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.12em]" href="#community">Customer looks</a>
+            <a className="nav-link nav-link-divider whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.12em]" href="#story">Our story</a>
+            <a className="nav-link nav-link-divider whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.12em]" href="#care">Hijab care</a>
           </nav>
 
-          <a href="#top" aria-label="Zaira Modesty home" className="absolute left-1/2 order-3 -translate-x-1/2 text-center lg:static lg:ml-8 lg:translate-x-0">
+          <a href="#top" aria-label="Zaira Modesty home" className="absolute left-1/2 order-3 -translate-x-1/2 text-center lg:static lg:ml-8 lg:translate-x-0 xl:col-start-2 xl:row-start-1 xl:ml-0 xl:justify-self-center">
             <span className="relative block font-serif text-[23px] leading-none tracking-[.14em] sm:text-[25px] sm:tracking-[.18em] lg:text-[35px]">
               ZAIRA
               <Sparkles aria-hidden="true" className="absolute -right-3 -top-1 text-[#a26754] lg:-right-4 lg:-top-0.5" size={12} strokeWidth={1.5} />
@@ -111,7 +111,7 @@ export default function Storefront({
             </span>
           </a>
 
-          <div className="ml-auto order-2 flex items-center gap-1 max-[360px]:gap-0 lg:ml-5">
+          <div className="ml-auto order-2 flex items-center gap-1 max-[360px]:gap-0 lg:ml-5 xl:col-start-3 xl:row-start-1 xl:ml-0 xl:justify-self-end">
             <button type="button" className="icon-button max-[360px]:h-9 max-[360px]:w-9 lg:hidden" aria-label="Search collection" onClick={focusSearch}>
               <Search size={19} strokeWidth={1.5} />
             </button>
