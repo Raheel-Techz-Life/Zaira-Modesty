@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowRight, Check, Menu, Minus, Plus, Search, ShoppingBag, Sparkles, Star, UserRound, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, Check, Droplets, Menu, Minus, Plus, Search, ShoppingBag, Sparkles, Star, UserRound, X } from 'lucide-react';
 import Link from 'next/link';
 import { useCart } from '@/components/cart-provider';
 import type { CommunityImageReview } from '@/lib/review-shared';
@@ -89,13 +89,13 @@ export default function Storefront({
             {menuOpen ? <X size={21} strokeWidth={1.5} /> : <Menu size={21} strokeWidth={1.5} />}
           </button>
 
-          <nav aria-label="Main navigation" className="order-1 hidden flex-1 items-center justify-between gap-4 xl:col-start-1 xl:row-start-1 xl:flex xl:w-[calc(100%-40px)] xl:flex-none xl:justify-between xl:gap-2">
-            <Link className="nav-link nav-link-featured whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:px-2 xl:py-2 xl:text-[10px] xl:tracking-[.08em]" href="/collections">
+          <nav aria-label="Main navigation" className="order-1 hidden flex-1 items-center justify-between gap-4 xl:col-start-1 xl:row-start-1 xl:flex xl:w-max xl:flex-none xl:justify-start xl:justify-self-center xl:gap-2">
+            <Link className="nav-link nav-link-featured whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:px-2 xl:py-2 xl:text-[10px] xl:tracking-[.06em]" href="/collections">
               Shop all <ArrowRight aria-hidden="true" size={12} strokeWidth={1.6} />
             </Link>
-            <Link className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.08em]" href="/collections">Collections</Link>
-            <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.08em]" href="#community">Customer looks</a>
-            <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.08em]" href="#story">Our story</a>
+            <Link className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.06em]" href="/collections">Collections</Link>
+            <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.06em]" href="#community">Customer looks</a>
+            <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.06em]" href="#story">Our story</a>
           </nav>
 
           <a href="#top" aria-label="Zaira Modesty home" className="absolute left-1/2 order-3 -translate-x-1/2 text-center xl:static xl:col-start-2 xl:row-start-1 xl:ml-0 xl:translate-x-0 xl:justify-self-center">
@@ -110,13 +110,21 @@ export default function Storefront({
             </span>
           </a>
 
-          <div className="ml-auto order-2 flex items-center gap-1 max-[360px]:gap-0 lg:ml-5 xl:col-start-3 xl:row-start-1 xl:ml-0 xl:justify-self-end">
-            <button type="button" className="icon-button max-[360px]:h-9 max-[360px]:w-9 max-[460px]:hidden xl:hidden" aria-label="Search collection" onClick={focusSearch}>
+          <div className="ml-auto order-2 flex items-center gap-1 max-[560px]:gap-0 lg:ml-5 xl:col-start-3 xl:row-start-1 xl:ml-0 xl:justify-self-end">
+            <button type="button" className="icon-button max-[560px]:hidden xl:hidden" aria-label="Search collection" onClick={focusSearch}>
               <Search size={19} strokeWidth={1.5} />
             </button>
             <Link
+              href="#care"
+              className="icon-button rounded-full border border-[#e4d8cb] bg-white/70 transition-colors hover:border-[#c6a58e] hover:bg-white max-[430px]:h-9 max-[430px]:w-9 max-[360px]:h-8 max-[360px]:w-8"
+              aria-label="Hijab care"
+              title="Hijab care"
+            >
+              <Droplets size={18} strokeWidth={1.5} />
+            </Link>
+            <Link
               href={isOwner ? '/admin' : '/login'}
-              className="icon-button rounded-full border border-[#e4d8cb] bg-white/70 transition-colors hover:border-[#c6a58e] hover:bg-white max-[360px]:h-9 max-[360px]:w-9"
+              className="icon-button rounded-full border border-[#e4d8cb] bg-white/70 transition-colors hover:border-[#c6a58e] hover:bg-white max-[430px]:h-9 max-[430px]:w-9 max-[360px]:h-8 max-[360px]:w-8"
               aria-label={isOwner ? 'Owner dashboard' : 'Owner sign in'}
               title={isOwner ? 'Owner dashboard' : 'Owner sign in'}
             >
@@ -124,7 +132,7 @@ export default function Storefront({
             </Link>
             <button
               type="button"
-              className="icon-button relative rounded-full border border-[#e4d8cb] bg-white/70 transition-colors hover:border-[#c6a58e] hover:bg-white max-[360px]:h-9 max-[360px]:w-9"
+              className="icon-button relative rounded-full border border-[#e4d8cb] bg-white/70 transition-colors hover:border-[#c6a58e] hover:bg-white max-[430px]:h-9 max-[430px]:w-9 max-[360px]:h-8 max-[360px]:w-8"
               aria-label={`Shopping bag, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
               onClick={() => setBagOpen(true)}
             >
