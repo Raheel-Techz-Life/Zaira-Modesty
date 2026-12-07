@@ -13,8 +13,13 @@ a { color: inherit; text-decoration: none; }
 ::selection { background: #e5d1c3; color: #342a24; }
 :focus-visible { outline: 2px solid #9a6554; outline-offset: 3px; }
 
-.nav-link { color: #67594e; font-size: 10px; letter-spacing: .15em; text-transform: uppercase; transition: color .2s ease; }
-.nav-link:hover { color: #a85f4b; }
+.nav-link { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 8px 0; color: #67594e; font-size: 10px; letter-spacing: .15em; text-transform: uppercase; transition: color .2s ease; }
+.nav-link::after { position: absolute; right: 100%; bottom: 3px; left: 0; height: 1px; background: #a85f4b; content: ''; transition: right .22s ease; }
+.nav-link:hover::after, .nav-link:focus-visible::after { right: 0; }
+.nav-link-divider::before { position: absolute; top: 50%; left: -28px; height: 4px; width: 4px; background: #bd987c; content: ''; transform: translateY(-50%) rotate(45deg); }
+.nav-link-featured { border: 1px solid #9a6554; border-radius: 9999px; background: linear-gradient(135deg, #a96f5d, #855747); padding: 10px 15px; color: #fff; box-shadow: 0 5px 14px rgba(111,72,57,.2); }
+.nav-link-featured::after { display: none; }
+.nav-link-featured:hover { border-color: #3a3028; background: #3a3028; color: #fff; box-shadow: 0 6px 16px rgba(58,48,40,.22); }
 .icon-button { display: inline-flex; height: 42px; width: 42px; align-items: center; justify-content: center; color: #44382f; transition: color .2s ease; }
 .icon-button:hover { color: #a85f4b; }
 .button-primary { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 18px; background: #3a3028; padding: 0 20px; color: #fff; font-size: 9px; letter-spacing: .13em; text-transform: uppercase; transition: background .2s ease; }

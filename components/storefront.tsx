@@ -71,11 +71,13 @@ export default function Storefront({
 
   return (
     <main>
-      <div className="bg-[#332922] px-4 py-2.5 text-center text-[9px] uppercase tracking-[.19em] text-[#f8f2e9] sm:text-[10px]">
-        {content.announcement}
+      <div className="flex items-center justify-center gap-2 border-b border-[#a88368] bg-[#332922] px-4 py-2.5 text-center text-[9px] uppercase tracking-[.19em] text-[#f8f2e9] sm:gap-3 sm:text-[10px]">
+        <Sparkles aria-hidden="true" className="shrink-0 text-[#d6b79c]" size={11} strokeWidth={1.4} />
+        <span>{content.announcement}</span>
+        <Sparkles aria-hidden="true" className="shrink-0 text-[#d6b79c]" size={11} strokeWidth={1.4} />
       </div>
 
-      <header className="sticky top-0 z-30 border-b border-[#e8dfd4] bg-[#fbf8f3]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-[#e8dfd4] bg-[linear-gradient(110deg,rgba(251,248,243,.98),rgba(255,253,249,.97)_48%,rgba(248,242,234,.98))] shadow-[0_8px_24px_rgba(70,50,35,.05)] backdrop-blur-md">
         <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between px-5 md:px-10 lg:h-[92px] lg:pl-16 lg:pr-5">
           <button
             type="button"
@@ -88,16 +90,25 @@ export default function Storefront({
           </button>
 
           <nav aria-label="Main navigation" className="order-1 hidden flex-1 items-center justify-between gap-4 lg:flex lg:gap-0">
-            <Link className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em]" href="/collections">Shop all</Link>
-            <Link className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em]" href="/collections">Collections</Link>
-            <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em]" href="#community">Customer looks</a>
-            <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em]" href="#story">Our story</a>
-            <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em]" href="#care">Hijab care</a>
+            <Link className="nav-link nav-link-featured whitespace-nowrap lg:text-[13px] lg:tracking-[.18em]" href="/collections">
+              Shop all <ArrowRight aria-hidden="true" size={12} strokeWidth={1.6} />
+            </Link>
+            <Link className="nav-link nav-link-divider whitespace-nowrap lg:text-[13px] lg:tracking-[.18em]" href="/collections">Collections</Link>
+            <a className="nav-link nav-link-divider whitespace-nowrap lg:text-[13px] lg:tracking-[.18em]" href="#community">Customer looks</a>
+            <a className="nav-link nav-link-divider whitespace-nowrap lg:text-[13px] lg:tracking-[.18em]" href="#story">Our story</a>
+            <a className="nav-link nav-link-divider whitespace-nowrap lg:text-[13px] lg:tracking-[.18em]" href="#care">Hijab care</a>
           </nav>
 
           <a href="#top" aria-label="Zaira Modesty home" className="absolute left-1/2 order-3 -translate-x-1/2 text-center lg:static lg:ml-8 lg:translate-x-0">
-            <span className="block font-serif text-[23px] leading-none tracking-[.14em] sm:text-[25px] sm:tracking-[.18em] lg:text-[35px]">ZAIRA</span>
-            <span className="mt-1.5 block text-[8px] uppercase tracking-[.52em] lg:mt-2 lg:text-[9px]">Modesty</span>
+            <span className="relative block font-serif text-[23px] leading-none tracking-[.14em] sm:text-[25px] sm:tracking-[.18em] lg:text-[35px]">
+              ZAIRA
+              <Sparkles aria-hidden="true" className="absolute -right-3 -top-1 text-[#a26754] lg:-right-4 lg:-top-0.5" size={12} strokeWidth={1.5} />
+            </span>
+            <span className="mx-auto mt-1.5 flex items-center justify-center gap-2 text-[8px] uppercase tracking-[.52em] lg:mt-2 lg:text-[9px]">
+              <span aria-hidden="true" className="h-px w-2.5 bg-[#b89373] lg:w-5" />
+              <span>Modesty</span>
+              <span aria-hidden="true" className="h-px w-2.5 bg-[#b89373] lg:w-5" />
+            </span>
           </a>
 
           <div className="ml-auto order-2 flex items-center gap-1 max-[360px]:gap-0 lg:ml-5">
@@ -106,7 +117,7 @@ export default function Storefront({
             </button>
             <button
               type="button"
-              className="icon-button relative max-[360px]:h-9 max-[360px]:w-9"
+              className="icon-button relative rounded-full border border-[#e4d8cb] bg-white/70 transition-colors hover:border-[#c6a58e] hover:bg-white max-[360px]:h-9 max-[360px]:w-9"
               aria-label={`Shopping bag, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
               onClick={() => setBagOpen(true)}
             >
