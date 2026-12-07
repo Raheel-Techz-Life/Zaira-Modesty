@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowRight, Check, Menu, Minus, Plus, Search, ShoppingBag, Sparkles, Star, UserRound, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, Check, Menu, Minus, Plus, Search, ShoppingBag, Sparkles, Star, X } from 'lucide-react';
 import Link from 'next/link';
 import { useCart } from '@/components/cart-provider';
 import type { CommunityImageReview } from '@/lib/review-shared';
@@ -113,17 +113,6 @@ export default function Storefront({
             <button type="button" className="icon-button max-[360px]:h-9 max-[360px]:w-9 max-[460px]:hidden xl:hidden" aria-label="Search collection" onClick={focusSearch}>
               <Search size={19} strokeWidth={1.5} />
             </button>
-            <Link
-              href={isOwner ? '/admin' : '/login'}
-              className="inline-flex min-h-10 items-center justify-center px-1 text-[#67594e] transition-colors hover:text-[#a85f4b]"
-              aria-label={isOwner ? 'Owner dashboard' : 'Owner sign in'}
-              title={isOwner ? 'Owner dashboard' : 'Owner sign in'}
-            >
-              <UserRound className="sm:hidden" size={18} strokeWidth={1.5} />
-              <span className="hidden whitespace-nowrap text-[10px] uppercase tracking-[.11em] sm:inline">
-                {isOwner ? 'Dashboard' : 'Owner sign in'}
-              </span>
-            </Link>
             <button
               type="button"
               className="icon-button relative rounded-full border border-[#e4d8cb] bg-white/70 transition-colors hover:border-[#c6a58e] hover:bg-white max-[360px]:h-9 max-[360px]:w-9"
@@ -148,6 +137,9 @@ export default function Storefront({
               <a className="nav-link" href="#community" onClick={closeMenu}>Customer looks</a>
               <a className="nav-link" href="#story" onClick={closeMenu}>Our story</a>
               <a className="nav-link" href="#care" onClick={closeMenu}>Hijab care</a>
+              <Link className="nav-link border-t border-[#e8dfd4] pt-4" href={isOwner ? '/admin' : '/login'} onClick={closeMenu}>
+                {isOwner ? 'Owner dashboard' : 'Owner sign in'}
+              </Link>
             </div>
           </nav>
         )}
