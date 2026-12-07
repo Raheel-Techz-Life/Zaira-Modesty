@@ -89,7 +89,7 @@ export default function Storefront({
             {menuOpen ? <X size={21} strokeWidth={1.5} /> : <Menu size={21} strokeWidth={1.5} />}
           </button>
 
-          <nav aria-label="Main navigation" className="order-1 hidden flex-1 items-center justify-between gap-4 xl:col-start-1 xl:row-start-1 xl:flex xl:w-max xl:flex-none xl:justify-start xl:justify-self-center xl:gap-2">
+          <nav aria-label="Main navigation" className="order-1 hidden flex-1 items-center justify-between gap-4 xl:col-start-1 xl:row-start-1 xl:flex xl:mr-10 xl:w-max xl:flex-none xl:justify-start xl:justify-self-end xl:gap-3">
             <Link className="nav-link nav-link-featured whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:px-2 xl:py-2 xl:text-[10px] xl:tracking-[.06em]" href="/collections">
               Shop all <ArrowRight aria-hidden="true" size={12} strokeWidth={1.6} />
             </Link>
@@ -120,7 +120,7 @@ export default function Storefront({
               aria-label="Hijab care"
               title="Hijab care"
             >
-              <Droplets size={18} strokeWidth={1.5} />
+              <Droplets size={19} strokeWidth={1.5} />
             </Link>
             <Link
               href={isOwner ? '/admin' : '/login'}
