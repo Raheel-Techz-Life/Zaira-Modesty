@@ -89,7 +89,7 @@ export default function Storefront({
             {menuOpen ? <X size={21} strokeWidth={1.5} /> : <Menu size={21} strokeWidth={1.5} />}
           </button>
 
-          <nav aria-label="Main navigation" className="order-1 hidden flex-1 items-center justify-between gap-4 xl:col-start-1 xl:row-start-1 xl:flex xl:flex-none xl:justify-start xl:gap-2 2xl:gap-4">
+          <nav aria-label="Main navigation" className="order-1 hidden flex-1 items-center justify-between gap-4 xl:col-start-1 xl:row-start-1 xl:flex xl:w-full xl:flex-none xl:justify-between xl:gap-2">
             <Link className="nav-link nav-link-featured whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:px-3 xl:py-2 xl:text-[10px] xl:tracking-[.12em]" href="/collections">
               Shop all <ArrowRight aria-hidden="true" size={12} strokeWidth={1.6} />
             </Link>
