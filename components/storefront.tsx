@@ -96,7 +96,6 @@ export default function Storefront({
             <Link className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.08em]" href="/collections">Collections</Link>
             <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.08em]" href="#community">Customer looks</a>
             <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.08em]" href="#story">Our story</a>
-            <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.08em]" href="#care">Hijab care</a>
           </nav>
 
           <a href="#top" aria-label="Zaira Modesty home" className="absolute left-1/2 order-3 -translate-x-1/2 text-center xl:static xl:col-start-2 xl:row-start-1 xl:ml-0 xl:translate-x-0 xl:justify-self-center">
@@ -146,7 +145,6 @@ export default function Storefront({
               <Link className="nav-link" href="/collections" onClick={closeMenu}>Collections</Link>
               <a className="nav-link" href="#community" onClick={closeMenu}>Customer looks</a>
               <a className="nav-link" href="#story" onClick={closeMenu}>Our story</a>
-              <a className="nav-link" href="#care" onClick={closeMenu}>Hijab care</a>
               <Link className="nav-link border-t border-[#e8dfd4] pt-4" href={isOwner ? '/admin' : '/login'} onClick={closeMenu}>
                 {isOwner ? 'Owner dashboard' : 'Owner sign in'}
               </Link>
