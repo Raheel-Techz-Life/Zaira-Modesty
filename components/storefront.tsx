@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowRight, Check, Menu, Minus, Plus, Search, ShoppingBag, Sparkles, Star, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, Check, Menu, Minus, Plus, Search, ShoppingBag, Sparkles, Star, UserRound, X } from 'lucide-react';
 import Link from 'next/link';
 import { useCart } from '@/components/cart-provider';
 import type { CommunityImageReview } from '@/lib/review-shared';
@@ -94,7 +94,9 @@ export default function Storefront({
               Shop all <ArrowRight aria-hidden="true" size={12} strokeWidth={1.6} />
             </Link>
             <Link className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.12em]" href="/collections">Collections</Link>
+            <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.12em]" href="#community">Customer looks</a>
             <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.12em]" href="#story">Our story</a>
+            <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.12em]" href="#care">Hijab care</a>
           </nav>
 
           <a href="#top" aria-label="Zaira Modesty home" className="absolute left-1/2 order-3 -translate-x-1/2 text-center xl:static xl:col-start-2 xl:row-start-1 xl:ml-0 xl:translate-x-0 xl:justify-self-center">
@@ -113,6 +115,14 @@ export default function Storefront({
             <button type="button" className="icon-button max-[360px]:h-9 max-[360px]:w-9 max-[460px]:hidden xl:hidden" aria-label="Search collection" onClick={focusSearch}>
               <Search size={19} strokeWidth={1.5} />
             </button>
+            <Link
+              href={isOwner ? '/admin' : '/login'}
+              className="icon-button rounded-full border border-[#e4d8cb] bg-white/70 transition-colors hover:border-[#c6a58e] hover:bg-white max-[360px]:h-9 max-[360px]:w-9"
+              aria-label={isOwner ? 'Owner dashboard' : 'Owner sign in'}
+              title={isOwner ? 'Owner dashboard' : 'Owner sign in'}
+            >
+              <UserRound size={18} strokeWidth={1.5} />
+            </Link>
             <button
               type="button"
               className="icon-button relative rounded-full border border-[#e4d8cb] bg-white/70 transition-colors hover:border-[#c6a58e] hover:bg-white max-[360px]:h-9 max-[360px]:w-9"
