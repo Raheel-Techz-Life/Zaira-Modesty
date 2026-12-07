@@ -68,7 +68,7 @@ export const defaultStorefrontContent: StorefrontContent = {
   faqHeading: 'Questions, answered.',
   faqIntro: 'Still deciding? Here are a few notes to help you find your Zaira favourite.',
   footerTagline: 'Thoughtful hijabs for all your everyday moments. Wear what feels like you.',
-  instagramUrl: '',
+  instagramUrl: 'https://www.instagram.com/zaira_modesty_/',
   sections: {
     collection: true,
     style: true,

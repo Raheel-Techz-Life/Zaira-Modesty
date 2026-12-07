@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowRight, Check, Droplets, Menu, Minus, Plus, Search, ShoppingBag, Sparkles, Star, UserRound, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, Check, Droplets, Instagram, Menu, Minus, Plus, Search, ShoppingBag, Sparkles, Star, UserRound, X } from 'lucide-react';
 import Link from 'next/link';
 import { useCart } from '@/components/cart-provider';
 import type { CommunityImageReview } from '@/lib/review-shared';
@@ -114,6 +114,16 @@ export default function Storefront({
             <button type="button" className="icon-button max-[560px]:hidden xl:hidden" aria-label="Search collection" onClick={focusSearch}>
               <Search size={19} strokeWidth={1.5} />
             </button>
+            <a
+              href={content.instagramUrl || 'https://www.instagram.com/zaira_modesty_/'}
+              target="_blank"
+              rel="noreferrer"
+              className="icon-button rounded-full border border-[#e4d8cb] bg-white/70 transition-colors hover:border-[#c6a58e] hover:bg-white max-[430px]:h-9 max-[430px]:w-9 max-[360px]:h-8 max-[360px]:w-8"
+              aria-label="Zaira Modesty on Instagram"
+              title="Instagram"
+            >
+              <Instagram size={18} strokeWidth={1.6} />
+            </a>
             <Link
               href="#care"
               className="icon-button rounded-full border border-[#e4d8cb] bg-white/70 transition-colors hover:border-[#c6a58e] hover:bg-white max-[430px]:h-9 max-[430px]:w-9 max-[360px]:h-8 max-[360px]:w-8"
