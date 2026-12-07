@@ -89,14 +89,14 @@ export default function Storefront({
             {menuOpen ? <X size={21} strokeWidth={1.5} /> : <Menu size={21} strokeWidth={1.5} />}
           </button>
 
-          <nav aria-label="Main navigation" className="order-1 hidden flex-1 items-center justify-between gap-4 xl:col-start-1 xl:row-start-1 xl:flex xl:w-full xl:flex-none xl:justify-between xl:gap-2">
-            <Link className="nav-link nav-link-featured whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:px-3 xl:py-2 xl:text-[10px] xl:tracking-[.12em]" href="/collections">
+          <nav aria-label="Main navigation" className="order-1 hidden flex-1 items-center justify-between gap-4 xl:col-start-1 xl:row-start-1 xl:flex xl:w-[calc(100%-40px)] xl:flex-none xl:justify-between xl:gap-2">
+            <Link className="nav-link nav-link-featured whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:px-2 xl:py-2 xl:text-[10px] xl:tracking-[.08em]" href="/collections">
               Shop all <ArrowRight aria-hidden="true" size={12} strokeWidth={1.6} />
             </Link>
-            <Link className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.12em]" href="/collections">Collections</Link>
-            <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.12em]" href="#community">Customer looks</a>
-            <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.12em]" href="#story">Our story</a>
-            <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.12em]" href="#care">Hijab care</a>
+            <Link className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.08em]" href="/collections">Collections</Link>
+            <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.08em]" href="#community">Customer looks</a>
+            <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.08em]" href="#story">Our story</a>
+            <a className="nav-link whitespace-nowrap lg:text-[13px] lg:tracking-[.18em] xl:text-[10px] xl:tracking-[.08em]" href="#care">Hijab care</a>
           </nav>
 
           <a href="#top" aria-label="Zaira Modesty home" className="absolute left-1/2 order-3 -translate-x-1/2 text-center xl:static xl:col-start-2 xl:row-start-1 xl:ml-0 xl:translate-x-0 xl:justify-self-center">
