@@ -51,7 +51,7 @@ export default function LoginPanel({ initialMode, next, error, configured, signe
 
   const owner = mode === 'owner';
   return (
-    <main className="container-x grid min-h-[78vh] items-center gap-10 py-12 lg:grid-cols-2">
+    <main className="container-x grid min-h-[70vh] items-start gap-10 py-6 sm:items-center sm:py-12 lg:grid-cols-2">
       <div className="relative hidden h-full min-h-[560px] overflow-hidden rounded-[36px] lg:block">
         <img src={owner ? '/images/pexels-beige-hijab.jpg' : '/images/unsplash-brown-hijab.jpg'} alt="" className="absolute inset-0 h-full w-full animate-fade-in object-cover" key={mode} />
         <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/10 to-transparent" />
@@ -72,9 +72,9 @@ export default function LoginPanel({ initialMode, next, error, configured, signe
           ))}
         </div>
 
-        <div key={mode} className="mt-10 animate-fade-up">
+        <div key={mode} className="mt-8 animate-fade-up sm:mt-10">
           <p className="eyebrow">{owner ? 'Owner access' : 'Sign in or create an account'}</p>
-          <h1 className="h-display mt-3 text-[46px]">{owner ? 'Owner login' : 'Hello, lovely.'}</h1>
+          <h1 className="h-display mt-3 text-[40px] sm:text-[46px]">{owner ? 'Owner login' : 'Hello, lovely.'}</h1>
           <p className="mt-3 text-[15px] leading-7 text-muted">
             {owner
               ? 'Use the Google account registered as the store owner. You will go straight to your dashboard.'

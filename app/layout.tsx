@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   title: 'Zaira Modesty | Hijabs, Accessories & Gift Hampers',
   description: 'Thoughtful hijabs, finishing accessories and gift hampers in easy-to-love colours and comforting fabrics.',
 };
-export const viewport: Viewport = { themeColor: '#FBF7F2' };
+export const viewport: Viewport = { themeColor: '#FBF7F2', width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

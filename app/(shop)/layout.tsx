@@ -4,6 +4,7 @@ import SiteHeader from '@/components/site-header';
 import SiteFooter from '@/components/site-footer';
 import CartDrawer from '@/components/cart-drawer';
 import Toaster from '@/components/toaster';
+import MobileTabBar from '@/components/mobile-tab-bar';
 import { getViewer } from '@/lib/auth';
 import { getStorefrontContent } from '@/lib/storefront-content';
 
@@ -16,6 +17,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <SiteFooter tagline={content.footerTagline} instagramUrl={content.instagramUrl} viewer={viewer} />
       <CartDrawer />
       <Toaster />
+      <MobileTabBar viewer={viewer} />
     </>
   );
 }

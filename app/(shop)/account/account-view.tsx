@@ -31,7 +31,7 @@ function OrderCard({ order }: { order: CustomerOrder }) {
   const stepIndex = STEPS.indexOf(order.status as typeof STEPS[number]);
   return (
     <article className="overflow-hidden rounded-[22px] border border-line bg-white transition hover:shadow-soft">
-      <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full flex-wrap items-center gap-4 p-5 text-left">
+      <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full flex-wrap items-center gap-3 p-4 text-left sm:gap-4 sm:p-5">
         <div className="flex -space-x-3">
           {order.items.slice(0, 3).map((item, i) => (
             item.image
@@ -106,25 +106,25 @@ export default function AccountView({ viewer, addresses, orders }: { viewer: Vie
   const firstName = viewer.name.split(' ')[0];
 
   return (
-    <main className="container-x py-10">
+    <main className="container-x py-5 sm:py-10">
       {/* Hero card */}
-      <section className="relative overflow-hidden rounded-[32px] bg-cocoa p-7 text-ivory sm:p-10">
+      <section className="relative overflow-hidden rounded-[28px] bg-cocoa p-6 text-ivory sm:rounded-[32px] sm:p-10">
         <div aria-hidden="true" className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-clay/30 blur-2xl" />
-        <div className="relative flex flex-wrap items-center gap-6">
-          <Avatar name={viewer.name} src={viewer.avatarUrl} size={88} className="ring-4 ring-white/20" />
+        <div className="relative flex flex-wrap items-center gap-4 sm:gap-6">
+          <Avatar name={viewer.name} src={viewer.avatarUrl} size={72} className="ring-4 ring-white/20" />
           <div className="min-w-0 flex-1">
             <p className="text-[11px] uppercase tracking-[.22em] text-taupe">My account</p>
-            <h1 className="mt-1 font-serif text-[40px] leading-tight sm:text-[48px]">Salaam, {firstName}</h1>
+            <h1 className="mt-1 font-serif text-[32px] leading-tight sm:text-[48px]">Salaam, {firstName}</h1>
             <p className="mt-1 text-[14px] text-ivory/65">{viewer.email}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             {viewer.isAdmin && <Link href="/admin" className="btn-light"><LayoutDashboard size={16} /> Owner dashboard</Link>}
             <form action={signOut}><button className="btn border border-white/25 text-ivory hover:bg-white/10"><LogOut size={16} /> Sign out</button></form>
           </div>
         </div>
         <dl className="relative mt-8 grid grid-cols-3 gap-4 border-t border-white/10 pt-6">
           <div><dt className="text-[11px] uppercase tracking-[.16em] text-ivory/50">Orders</dt><dd className="mt-1 font-serif text-[30px]">{orders.length}</dd></div>
-          <div><dt className="text-[11px] uppercase tracking-[.16em] text-ivory/50">Spent</dt><dd className="mt-1 font-serif text-[30px]">{moneyPaise(totalSpent)}</dd></div>
+          <div><dt className="text-[11px] uppercase tracking-[.16em] text-ivory/50">Spent</dt><dd className="mt-1 truncate font-serif text-[24px] sm:text-[30px]">{moneyPaise(totalSpent)}</dd></div>
           <div><dt className="text-[11px] uppercase tracking-[.16em] text-ivory/50">Addresses</dt><dd className="mt-1 font-serif text-[30px]">{addresses.length}</dd></div>
         </dl>
       </section>
@@ -132,9 +132,9 @@ export default function AccountView({ viewer, addresses, orders }: { viewer: Vie
       <div className="mt-8 grid gap-8 lg:grid-cols-[.9fr_1.1fr]">
         <div className="space-y-8">
           {/* Profile */}
-          <section className="card p-6 sm:p-8">
+          <section className="card p-5 sm:p-8">
             <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 font-serif text-[28px]"><UserRound size={20} className="text-clay" /> Profile</h2>
+              <h2 className="flex items-center gap-2 font-serif text-[26px] sm:text-[28px]"><UserRound size={20} className="text-clay" /> Profile</h2>
               {!editingProfile && <button type="button" onClick={() => { setEditingProfile(true); setProfileMsg(null); }} className="btn-outline btn-sm"><PencilLine size={14} /> Edit</button>}
             </div>
             {editingProfile ? (
@@ -158,9 +158,9 @@ export default function AccountView({ viewer, addresses, orders }: { viewer: Vie
           </section>
 
           {/* Addresses */}
-          <section className="card p-6 sm:p-8">
+          <section className="card p-5 sm:p-8">
             <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 font-serif text-[28px]"><MapPin size={20} className="text-clay" /> Addresses</h2>
+              <h2 className="flex items-center gap-2 font-serif text-[26px] sm:text-[28px]"><MapPin size={20} className="text-clay" /> Addresses</h2>
               {addressMode === 'none' && <button type="button" onClick={() => setAddressMode('new')} className="btn-outline btn-sm"><Plus size={14} /> Add</button>}
             </div>
             <div className="mt-6 space-y-3">

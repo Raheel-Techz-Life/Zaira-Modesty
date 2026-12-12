@@ -6,6 +6,8 @@
 html { scroll-behavior: smooth; }
 body { @apply bg-ivory font-sans text-ink antialiased; }
 button { cursor: pointer; }
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+@media (max-width: 1023px) { body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); } }
 button:disabled { cursor: not-allowed; }
 ::selection { background: #E8D2C4; color: #2B211B; }
 :focus-visible { outline: 2px solid #A65F4B; outline-offset: 3px; }
@@ -28,11 +30,14 @@ img { -webkit-user-drag: none; }
   .link-underline:hover::after { @apply origin-left scale-x-100; }
 
   .icon-btn { @apply relative inline-flex h-11 w-11 items-center justify-center rounded-full text-cocoa transition hover:bg-cream; }
-  .chip { @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-white/70 px-4 py-2 text-[12.5px] text-cocoa-soft transition hover:border-cocoa/40; }
+  .chip { @apply inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-white/70 px-4 py-2 text-[12.5px] text-cocoa-soft transition hover:border-cocoa/40; }
   .chip-active { @apply border-cocoa bg-cocoa text-ivory hover:border-cocoa; }
 
   .card { @apply rounded-3xl border border-line bg-white; }
-  .field { @apply mt-1.5 block w-full rounded-xl border border-line bg-white px-4 py-3 text-[14px] text-ink outline-none transition placeholder:text-muted/60 focus:border-clay focus:ring-4 focus:ring-clay/10; }
+  .field { @apply mt-1.5 block w-full rounded-xl border border-line bg-white px-4 py-3 text-[14px] text-ink outline-none transition placeholder:text-muted/60 focus:border-clay focus:ring-4 focus:ring-clay/10 max-sm:text-[16px]; }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
   .label { @apply block text-[12px] font-medium text-cocoa-soft; }
 
   .reveal { opacity: 0; transform: translateY(18px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); }

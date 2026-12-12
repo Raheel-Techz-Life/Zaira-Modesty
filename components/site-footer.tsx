@@ -4,16 +4,16 @@ import type { Viewer } from '@/lib/auth';
 
 export default function SiteFooter({ tagline, instagramUrl, viewer }: { tagline: string; instagramUrl: string; viewer: Viewer | null }) {
   return (
-    <footer className="mt-24 bg-cocoa text-ivory">
+    <footer className="mt-16 bg-cocoa text-ivory sm:mt-24">
       <div className="border-b border-white/10">
-        <div className="container-x grid gap-6 py-8 text-[13px] text-ivory/80 sm:grid-cols-3">
+        <div className="container-x grid gap-4 py-6 text-[13px] text-ivory/80 sm:grid-cols-3 sm:gap-6 sm:py-8">
           <p className="flex items-center gap-3"><Truck size={18} className="text-taupe" /> Carefully packed, shipped across India</p>
           <p className="flex items-center gap-3"><ShieldCheck size={18} className="text-taupe" /> Secure payments with Razorpay</p>
           <p className="flex items-center gap-3"><Gift size={18} className="text-taupe" /> Gift hampers, wrapped with love</p>
         </div>
       </div>
-      <div className="container-x grid gap-12 py-16 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
-        <div>
+      <div className="container-x grid grid-cols-2 gap-x-6 gap-y-10 py-12 sm:py-16 md:grid-cols-[1.5fr_1fr_1fr_1fr] md:gap-12">
+        <div className="col-span-2 md:col-span-1">
           <p className="font-serif text-[34px] font-medium tracking-[.2em]">ZAIRA</p>
           <p className="mt-1 text-[9px] uppercase tracking-[.55em] text-ivory/60">Modesty</p>
           <p className="mt-6 max-w-xs text-[14px] leading-7 text-ivory/65">{tagline}</p>

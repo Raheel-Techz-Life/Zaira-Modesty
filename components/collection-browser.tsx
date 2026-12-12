@@ -59,20 +59,20 @@ export default function CollectionBrowser({ products, initialKind = '', initialQ
   const filtersActive = Boolean(category || query || inStockOnly);
 
   return (
-    <main className="container-x pb-10 pt-10">
-      <header className="relative overflow-hidden rounded-[32px] bg-cream px-6 py-12 sm:px-12 sm:py-16">
+    <main className="container-x pb-10 pt-5 sm:pt-10">
+      <header className="relative overflow-hidden rounded-[26px] bg-cream px-6 py-8 sm:rounded-[32px] sm:px-12 sm:py-16">
         <div aria-hidden="true" className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-sand" />
         <div aria-hidden="true" className="absolute -bottom-24 right-40 h-48 w-48 rounded-full bg-clay-soft/20" />
         <div className="relative">
           <p className="eyebrow">Shop · {visible.length} {visible.length === 1 ? 'piece' : 'pieces'}</p>
-          <h1 key={kind} className="h-display mt-3 animate-fade-up text-[48px] sm:text-[68px]">{heading.title}</h1>
-          <p className="mt-3 max-w-lg text-[15.5px] leading-7 text-cocoa-soft">{heading.blurb}</p>
+          <h1 key={kind} className="h-display mt-2 animate-fade-up text-[40px] sm:mt-3 sm:text-[68px]">{heading.title}</h1>
+          <p className="mt-2 max-w-lg text-[14px] leading-6 text-cocoa-soft sm:mt-3 sm:text-[15.5px] sm:leading-7">{heading.blurb}</p>
         </div>
       </header>
 
-      <div className="sticky top-[68px] z-20 -mx-5 mt-6 border-b border-line bg-ivory/90 px-5 py-4 backdrop-blur-xl sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap gap-2">
+      <div className="z-20 -mx-5 mt-4 sm:sticky border-b border-line bg-ivory/90 px-5 py-3 backdrop-blur-xl sm:top-[68px] sm:-mx-8 sm:mt-6 sm:px-8 sm:py-4 lg:-mx-10 lg:px-10">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
             {[{ value: 'all' as const, plural: 'All' }, ...PRODUCT_KINDS].map((k) => (
               <button key={k.value} type="button" onClick={() => chooseKind(k.value)} className={`chip ${kind === k.value ? 'chip-active' : ''}`}>
                 {k.plural}
@@ -80,11 +80,11 @@ export default function CollectionBrowser({ products, initialKind = '', initialQ
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="relative">
+          <div className="grid grid-cols-[1fr_auto] items-center gap-2 sm:flex sm:flex-wrap">
+            <label className="relative col-span-2 sm:col-span-1">
               <span className="sr-only">Search</span>
               <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search colour, fabric…" className="h-10 w-56 rounded-full border border-line bg-white pl-9 pr-8 text-[13px] outline-none focus:border-clay" />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search colour, fabric…" className="h-10 w-full rounded-full border border-line bg-white pl-9 pr-8 text-[16px] outline-none focus:border-clay sm:w-56 sm:text-[13px]" />
               {query && <button type="button" onClick={() => setQuery('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted" aria-label="Clear search"><X size={14} /></button>}
             </label>
             <label className="inline-flex h-10 items-center gap-2 rounded-full border border-line bg-white px-3.5 text-[13px] text-cocoa-soft">
@@ -112,7 +112,7 @@ export default function CollectionBrowser({ products, initialKind = '', initialQ
       </div>
 
       {visible.length > 0 ? (
-        <div key={`${kind}-${category}-${sort}`} className="mt-10 grid animate-fade-in grid-cols-2 gap-x-4 gap-y-12 md:grid-cols-3 lg:grid-cols-4">
+        <div key={`${kind}-${category}-${sort}`} className="mt-6 grid animate-fade-in grid-cols-2 gap-x-3 gap-y-8 sm:mt-10 sm:gap-x-4 sm:gap-y-12 md:grid-cols-3 lg:grid-cols-4">
           {visible.map((product, i) => <ProductCard key={product.id} product={product} priority={i < 4} />)}
         </div>
       ) : (

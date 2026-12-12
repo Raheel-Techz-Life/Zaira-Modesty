@@ -71,7 +71,7 @@ export default function CartDrawer() {
         </div>
 
         {items.length > 0 && (
-          <div className="border-t border-line bg-white px-6 py-5">
+          <div className="border-t border-line bg-white px-6 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
             <div className="flex items-baseline justify-between">
               <span className="text-[14px] text-cocoa-soft">Subtotal</span>
               <span className="font-serif text-[26px] tabular-nums">{money(subtotal)}</span>

@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { useMemo, useState, type FormEvent } from 'react';
 import { z } from 'zod';
-import { Check, ChevronLeft, Lock, MapPin, PartyPopper, Plus, ShieldCheck, UserRound } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, Lock, MapPin, PartyPopper, Plus, ShieldCheck, UserRound } from 'lucide-react';
 import { useCart } from '@/components/cart-provider';
 import { INDIAN_STATES } from '@/components/address-form';
 import { moneyPaise, type Product } from '@/lib/products';
@@ -204,16 +204,16 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
   }
 
   return (
-    <main className="container-x py-10">
-      <Link href="/collections" className="inline-flex items-center gap-1 text-[13px] text-muted hover:text-ink"><ChevronLeft size={15} /> Continue shopping</Link>
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
-        <h1 className="h-display text-[48px] sm:text-[60px]">Checkout</h1>
-        <ol className="flex items-center gap-2 text-[13px]">
+    <main className="container-x py-5 sm:py-10">
+      <Link href="/collections" className="hidden sm:inline-flex items-center gap-1 text-[13px] text-muted hover:text-ink"><ChevronLeft size={15} /> Continue shopping</Link>
+      <div className="flex flex-wrap items-end justify-between gap-3 sm:mt-4 sm:gap-6">
+        <h1 className="h-display text-[38px] sm:text-[60px]">Checkout</h1>
+        <ol className="flex items-center gap-1.5 text-[12px] sm:gap-2 sm:text-[13px]">
           {STEPS.map((label, i) => (
             <li key={label} className="flex items-center gap-2">
               <span className={`flex h-7 w-7 items-center justify-center rounded-full text-[12px] transition ${i < step ? 'bg-sage text-white' : i === step ? 'bg-cocoa text-white' : 'bg-cream text-muted'}`}>{i < step ? <Check size={13} /> : i + 1}</span>
               <span className={i === step ? 'text-ink' : 'text-muted'}>{label}</span>
-              {i < STEPS.length - 1 && <span className="mx-1 h-px w-6 bg-line" />}
+              {i < STEPS.length - 1 && <span className="mx-0.5 h-px w-3 bg-line sm:mx-1 sm:w-6" />}
             </li>
           ))}
         </ol>
@@ -225,8 +225,28 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
         </div>
       )}
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1.25fr_.75fr] lg:gap-12">
+      <div className="mt-5 grid gap-8 sm:mt-8 lg:grid-cols-[1.25fr_.75fr] lg:gap-12">
         <section>
+          {items.length > 0 && (
+            <details className="group mb-4 rounded-2xl border border-line bg-white lg:hidden">
+              <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-4 text-[14px]">
+                <span className="flex items-center gap-2 text-cocoa-soft">Order summary · {items.reduce((s, i) => s + i.qty, 0)} items <ChevronDown size={15} className="transition group-open:rotate-180" /></span>
+                <span className="font-serif text-[22px] tabular-nums">{moneyPaise(preparedOrder?.amountPaise ?? subtotalPaise)}</span>
+              </summary>
+              <ul className="divide-y divide-line border-t border-line px-4">
+                {items.map((item) => {
+                  const product = catalogById.get(item.id);
+                  return (
+                    <li key={item.id} className="flex items-center gap-3 py-3">
+                      <img src={product?.image || item.product.image} alt="" className="h-14 w-11 rounded-lg object-cover" />
+                      <span className="min-w-0 flex-1 truncate text-[14px]">{product?.name ?? item.product.name} <span className="text-muted">× {item.qty}</span></span>
+                      <span className="text-[13.5px] tabular-nums">{product ? moneyPaise(Math.round(product.price * 100) * item.qty) : '—'}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
+          )}
           {hydrated && items.length === 0 ? (
             <div className="card p-10 text-center">
               <p className="font-serif text-[28px]">Your bag is empty</p>
@@ -282,14 +302,14 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
                     </div>
                   )}
 
-                  <div className="card p-6">
+                  <div className="card p-5 sm:p-6">
                     <p className="eyebrow">Contact</p>
                     <label className="label mt-4">Email for order updates
                       <input required type="email" name="email" autoComplete="email" defaultValue={viewer?.email} maxLength={254} className="field" />
                     </label>
                   </div>
 
-                  <div className="card p-6">
+                  <div className="card p-5 sm:p-6">
                     <p className="eyebrow">Delivery address</p>
                     {addresses.length > 0 && (
                       <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -340,7 +360,7 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
           )}
         </section>
 
-        <aside className="h-fit rounded-[28px] bg-white p-6 shadow-soft lg:sticky lg:top-24">
+        <aside className="hidden h-fit rounded-[28px] bg-white p-6 shadow-soft lg:sticky lg:top-24 lg:block">
           <h2 className="font-serif text-[26px]">Order summary</h2>
           <ul className="mt-4 divide-y divide-line">
             {items.map((item) => {

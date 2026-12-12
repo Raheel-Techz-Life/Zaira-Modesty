@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Gift, Minus, Plus, RotateCcw, ShieldCheck, Sparkles, Star, Truck } from 'lucide-react';
 import { useCart } from './cart-provider';
 import CustomerPhotoReviews from './customer-photo-reviews';
@@ -27,6 +27,22 @@ export default function ProductDetail({
   const [active, setActive] = useState(0);
   const [qty, setQty] = useState(1);
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
+  const [showSticky, setShowSticky] = useState(false);
+  const buyRef = useRef<HTMLDivElement>(null);
+  const swipeRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const node = buyRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => setShowSticky(!entry.isIntersecting && entry.boundingClientRect.top < 0));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  function onSwipe() {
+    const el = swipeRef.current;
+    if (el) setActive(Math.round(el.scrollLeft / el.clientWidth));
+  }
   const bundleValue = bundleItems.reduce((sum, item) => sum + item.price, 0);
   const savings = product.kind === 'hamper' && bundleValue > product.price ? bundleValue - product.price : 0;
   const discount = product.compareAt ? Math.round((1 - product.price / product.compareAt) * 100) : 0;
@@ -41,7 +57,7 @@ export default function ProductDetail({
 
   return (
     <main>
-      <div className="container-x pt-6">
+      <div className="container-x hidden pt-6 sm:block">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[12.5px] text-muted">
           <Link href="/" className="hover:text-ink">Home</Link><ChevronRight size={13} />
           <Link href={`/collections?kind=${product.kind}`} className="hover:text-ink">{product.kind === 'hamper' ? 'Gift hampers' : product.kind === 'accessory' ? 'Accessories' : 'Hijabs'}</Link><ChevronRight size={13} />
@@ -49,9 +65,28 @@ export default function ProductDetail({
         </nav>
       </div>
 
-      <section className="container-x mt-6 grid gap-10 lg:grid-cols-[1.1fr_.9fr] lg:gap-16">
+      <section className="container-x mt-3 grid gap-6 sm:mt-6 sm:gap-10 lg:grid-cols-[1.1fr_.9fr] lg:gap-16">
         {/* Gallery */}
-        <div className="flex flex-col-reverse gap-4 sm:flex-row">
+        <div className="relative -mx-5 sm:hidden">
+          <div ref={swipeRef} onScroll={onSwipe} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto">
+            {images.map((src, i) => (
+              <img key={src} src={src} alt={i === 0 ? product.name : ''} loading={i === 0 ? 'eager' : 'lazy'} className="aspect-[4/5] w-full shrink-0 snap-center object-cover" />
+            ))}
+          </div>
+          <div className="pointer-events-none absolute left-4 top-4 flex flex-col gap-2">
+            {product.kind === 'hamper' && <span className="inline-flex items-center gap-1.5 rounded-full bg-clay px-3 py-1.5 text-[12px] text-white"><Gift size={13} /> Gift hamper</span>}
+            {discount > 0 && <span className="w-fit rounded-full bg-ink px-3 py-1.5 text-[12px] text-white">Save {discount}%</span>}
+          </div>
+          {images.length > 1 && (
+            <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
+              {images.map((src, i) => (
+                <button key={src} type="button" aria-label={`Photo ${i + 1}`} onClick={() => swipeRef.current?.scrollTo({ left: i * swipeRef.current.clientWidth, behavior: 'smooth' })}
+                  className={`h-1.5 rounded-full transition-all ${i === active ? 'w-5 bg-white' : 'w-1.5 bg-white/60'}`} />
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="hidden flex-col-reverse gap-4 sm:flex sm:flex-row">
           {images.length > 1 && (
             <div className="flex gap-3 overflow-x-auto sm:flex-col sm:overflow-visible">
               {images.map((src, i) => (
@@ -78,15 +113,15 @@ export default function ProductDetail({
         {/* Info */}
         <div className="lg:pt-4">
           <p className="eyebrow">{product.category}{product.pattern ? ` · ${product.pattern}` : ''}</p>
-          <h1 className="h-display mt-3 text-[44px] sm:text-[56px]">{product.name}</h1>
+          <h1 className="h-display mt-2 text-[36px] sm:mt-3 sm:text-[56px]">{product.name}</h1>
           {reviews.length > 0 && (
             <a href="#reviews" className="mt-3 inline-flex items-center gap-2 text-[13px] text-muted hover:text-ink">
               <span className="flex text-clay">{[1, 2, 3, 4, 5].map((s) => <Star key={s} size={14} fill={s <= Math.round(avgRating) ? 'currentColor' : 'none'} />)}</span>
               {avgRating.toFixed(1)} · {reviews.length} photo {reviews.length === 1 ? 'review' : 'reviews'}
             </a>
           )}
-          <div className="mt-5 flex items-baseline gap-3">
-            <p className="font-serif text-[36px] tabular-nums">{money(product.price)}</p>
+          <div className="mt-3 flex items-baseline gap-3 sm:mt-5">
+            <p className="font-serif text-[32px] tabular-nums sm:text-[36px]">{money(product.price)}</p>
             {product.compareAt && <p className="text-[18px] tabular-nums text-muted line-through">{money(product.compareAt)}</p>}
           </div>
           {savings > 0 && <p className="mt-1 text-[14px] text-sage">Worth {money(bundleValue)} separately — you save {money(savings)}</p>}
@@ -116,8 +151,8 @@ export default function ProductDetail({
             </div>
           )}
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <div className="inline-flex h-[52px] items-center rounded-full border border-line bg-white">
+          <div ref={buyRef} className="mt-6 flex items-center gap-3 sm:mt-8">
+            <div className="inline-flex h-[52px] shrink-0 items-center rounded-full border border-line bg-white">
               <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} className="px-4 text-cocoa hover:text-clay" aria-label="Decrease quantity"><Minus size={15} /></button>
               <span className="w-8 text-center tabular-nums">{qty}</span>
               <button type="button" onClick={() => setQty((q) => Math.min(10, q + 1))} className="px-4 text-cocoa hover:text-clay" aria-label="Increase quantity"><Plus size={15} /></button>
@@ -130,7 +165,7 @@ export default function ProductDetail({
             <button type="button" onClick={() => { addItem(product, qty); router.push('/checkout'); }} className="btn-outline mt-3 h-[52px] w-full">Buy it now</button>
           )}
 
-          <ul className="mt-8 grid grid-cols-3 gap-3 text-center text-[12px] text-muted">
+          <ul className="mt-6 grid grid-cols-3 gap-2 text-center text-[11.5px] text-muted sm:mt-8 sm:gap-3 sm:text-[12px]">
             <li className="rounded-2xl border border-line p-3"><Truck size={18} className="mx-auto mb-1.5 text-clay" />Pan-India delivery</li>
             <li className="rounded-2xl border border-line p-3"><ShieldCheck size={18} className="mx-auto mb-1.5 text-clay" />Secure Razorpay</li>
             <li className="rounded-2xl border border-line p-3"><RotateCcw size={18} className="mx-auto mb-1.5 text-clay" />Help on WhatsApp/IG</li>
@@ -139,7 +174,7 @@ export default function ProductDetail({
           <div className="mt-8 divide-y divide-line border-y border-line">
             {details.map((d, i) => (
               <details key={d.title} open={i === 0} className="group py-4">
-                <summary className="flex cursor-pointer list-none items-center justify-between text-[15px] text-ink">
+                <summary className="flex min-h-[40px] cursor-pointer list-none items-center justify-between text-[15px] text-ink">
                   {d.title}<Plus size={16} className="transition group-open:rotate-45" />
                 </summary>
                 <p className="mt-3 whitespace-pre-line text-[14.5px] leading-7 text-muted">{d.body}</p>
@@ -168,13 +203,26 @@ export default function ProductDetail({
       </div>
 
       {related.length > 0 && (
-        <section className="container-x py-16">
+        <section className="container-x py-12 sm:py-16">
           <p className="eyebrow">You may also like</p>
           <h2 className="h-section mt-3">Pairs beautifully with</h2>
-          <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 sm:mt-8 sm:gap-x-4 sm:gap-y-10 md:grid-cols-4">
             {related.map((p) => <ProductCard key={p.id} product={p} />)}
           </div>
         </section>
+      )}
+
+      {product.inStock && (
+        <div className={`fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 border-t border-line bg-white/95 px-4 py-3 backdrop-blur-xl transition-transform duration-300 lg:hidden ${showSticky ? 'translate-y-0' : 'translate-y-[200%]'}`}>
+          <div className="flex items-center gap-3">
+            <img src={product.image} alt="" className="h-12 w-10 rounded-lg object-cover" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-serif text-[17px] leading-tight">{product.name}</p>
+              <p className="text-[13px] tabular-nums text-muted">{money(product.price)}</p>
+            </div>
+            <button type="button" onClick={() => { addItem(product, qty); openDrawer(); }} className="btn-primary min-h-[44px] px-5">Add to bag</button>
+          </div>
+        </div>
       )}
     </main>
   );

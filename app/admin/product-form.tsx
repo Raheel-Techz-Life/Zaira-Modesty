@@ -117,7 +117,7 @@ export default function ProductEditor({ product, initialKind, allProducts, categ
           <button type="button" onClick={onClose} className="icon-btn" aria-label="Close"><X size={20} /></button>
         </header>
 
-        <div className="flex-1 space-y-8 overflow-y-auto px-6 py-6">
+        <div className="flex-1 space-y-8 overflow-y-auto px-5 py-6 sm:px-6">
           {/* Type */}
           <section>
             <p className="label">What are you adding?</p>
@@ -267,7 +267,7 @@ export default function ProductEditor({ product, initialKind, allProducts, categ
           </section>
         </div>
 
-        <footer className="border-t border-line bg-white px-6 py-4">
+        <footer className="border-t border-line bg-white px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6">
           {error && <p role="alert" className="mb-3 rounded-xl bg-clay/5 p-3 text-[13px] text-clay">{error}</p>}
           <div className="flex items-center justify-between gap-3">
             <p className="text-[12.5px] text-muted">{product?.active ? 'Changes go live immediately.' : 'Drafts are only visible to you.'}</p>

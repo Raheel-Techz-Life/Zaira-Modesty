@@ -20,12 +20,12 @@ const NAV = [
 export function Logo({ className = '' }: { className?: string }) {
   return (
     <Link href="/" aria-label="Zaira Modesty home" className={`group inline-flex flex-col items-center leading-none ${className}`}>
-      <span className="relative font-serif text-[28px] font-medium tracking-[.2em] text-ink sm:text-[32px]">
+      <span className="relative font-serif text-[23px] font-medium tracking-[.18em] text-ink sm:text-[32px] sm:tracking-[.2em]">
         ZAIRA
         <Sparkles aria-hidden="true" size={11} strokeWidth={1.5} className="absolute -right-3 -top-0.5 text-clay transition-transform duration-500 group-hover:rotate-90" />
       </span>
-      <span className="mt-1 flex items-center gap-2 text-[8.5px] uppercase tracking-[.55em] text-cocoa-soft">
-        <span className="h-px w-4 bg-taupe" />Modesty<span className="h-px w-4 bg-taupe" />
+      <span className="mt-1 flex items-center gap-1.5 text-[7.5px] uppercase tracking-[.45em] text-cocoa-soft sm:gap-2 sm:text-[8.5px] sm:tracking-[.55em]">
+        <span className="h-px w-3 bg-taupe sm:w-4" />Modesty<span className="h-px w-3 bg-taupe sm:w-4" />
       </span>
     </Link>
   );
@@ -87,7 +87,7 @@ export default function SiteHeader({ viewer, announcement, instagramUrl }: { vie
 
   return (
     <>
-      <div className="overflow-hidden bg-cocoa py-2.5 text-[11px] uppercase tracking-[.24em] text-ivory/90">
+      <div className="overflow-hidden bg-cocoa py-2 text-[10px] uppercase tracking-[.22em] text-ivory/90 sm:py-2.5 sm:text-[11px]">
         <div className="flex w-max animate-marquee gap-12 whitespace-nowrap">
           {Array.from({ length: 8 }).map((_, i) => (
             <span key={i} className="inline-flex items-center gap-12">
@@ -99,7 +99,7 @@ export default function SiteHeader({ viewer, announcement, instagramUrl }: { vie
       </div>
 
       <header className={`sticky top-0 z-40 border-b transition-all duration-300 ${scrolled ? 'border-line bg-ivory/90 shadow-[0_6px_30px_-18px_rgba(58,44,36,.35)] backdrop-blur-xl' : 'border-transparent bg-ivory'}`}>
-        <div className={`container-x grid grid-cols-[1fr_auto_1fr] items-center transition-all duration-300 ${scrolled ? 'h-[68px]' : 'h-[84px]'}`}>
+        <div className={`container-x grid grid-cols-[1fr_auto_1fr] items-center transition-all duration-300 ${scrolled ? 'h-[60px] sm:h-[68px]' : 'h-[64px] sm:h-[84px]'}`}>
           <div className="flex items-center gap-1">
             <button type="button" className="icon-btn -ml-2 lg:hidden" aria-label="Open menu" onClick={() => setMenuOpen(true)}>
               <Menu size={21} strokeWidth={1.5} />
@@ -113,8 +113,8 @@ export default function SiteHeader({ viewer, announcement, instagramUrl }: { vie
 
           <Logo />
 
-          <div className="flex items-center justify-end gap-0.5 sm:gap-1">
-            <button type="button" className="icon-btn" aria-label="Search" onClick={() => setSearchOpen(true)}>
+          <div className="-mr-2 flex items-center justify-end sm:mr-0 sm:gap-1">
+            <button type="button" className="icon-btn h-10 w-10 sm:h-11 sm:w-11" aria-label="Search" onClick={() => setSearchOpen(true)}>
               <Search size={19} strokeWidth={1.5} />
             </button>
             {instagramUrl && (
@@ -124,7 +124,7 @@ export default function SiteHeader({ viewer, announcement, instagramUrl }: { vie
             )}
 
             {viewer ? (
-              <div className="relative" ref={accountRef}>
+              <div className="relative hidden sm:block" ref={accountRef}>
                 <button type="button" onClick={() => setAccountOpen((v) => !v)} aria-expanded={accountOpen} aria-haspopup="menu"
                   className="flex items-center gap-1 rounded-full p-1 transition hover:bg-cream" aria-label="Your account">
                   <Avatar name={viewer.name} src={viewer.avatarUrl} size={32} />
@@ -153,12 +153,12 @@ export default function SiteHeader({ viewer, announcement, instagramUrl }: { vie
                 )}
               </div>
             ) : (
-              <Link href={`/login?next=${encodeURIComponent(pathname || '/')}`} className="icon-btn" aria-label="Sign in">
+              <Link href={`/login?next=${encodeURIComponent(pathname || '/')}`} className="icon-btn hidden h-10 w-10 sm:inline-flex sm:h-11 sm:w-11" aria-label="Sign in">
                 <UserRound size={19} strokeWidth={1.5} />
               </Link>
             )}
 
-            <button type="button" onClick={openDrawer} className={`icon-btn ${bump ? 'animate-bump' : ''}`} aria-label={`Shopping bag, ${count} items`}>
+            <button type="button" onClick={openDrawer} className={`icon-btn h-10 w-10 sm:h-11 sm:w-11 ${bump ? 'animate-bump' : ''}`} aria-label={`Shopping bag, ${count} items`}>
               <ShoppingBag size={19} strokeWidth={1.5} />
               {hydrated && count > 0 && (
                 <span className="absolute right-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-clay px-1 text-[10px] font-medium text-white">{count}</span>
