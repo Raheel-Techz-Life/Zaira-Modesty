@@ -62,7 +62,7 @@ export default function SiteFooter({ tagline, instagramUrl, viewer }: { tagline:
       </div>
       <div className="border-t border-white/10">
         <div className="container-x flex flex-col justify-between gap-2 py-6 text-[12px] text-ivory/45 sm:flex-row">
-          <p>© {new Date().getFullYear()} Zaira Modesty. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Zaira Modesty. All rights reserved. <span className="ml-1 uppercase tracking-[.2em] text-ivory/60">· Zaira Modesty by Haniya</span></p>
           <p className="flex flex-wrap gap-x-4 gap-y-1">
             <Link className="hover:text-white" href="/policies/terms">Terms</Link>
             <Link className="hover:text-white" href="/policies/privacy">Privacy</Link>
