@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Check, ChevronDown, Copy, Gift, MessageCircle, PackageCheck, Phone, Truck } from 'lucide-react';
 import { moneyPaise } from '@/lib/products';
 import { updateOrder } from './actions/orders';
+import { unwrap } from '@/lib/action-result';
 
 export type AdminOrderItem = { name: string; quantity: number; unitPricePaise: number; image: string };
 export type AdminOrderGift = { from: string; phone: string; message: string; hidePrices: boolean };
@@ -68,7 +69,7 @@ function OrderCard({ order }: { order: AdminOrder }) {
     setBusy(true);
     setError('');
     try {
-      await updateOrder({ id: order.id, status, trackingUrl });
+      unwrap(await updateOrder({ id: order.id, status, trackingUrl }));
       setAskTracking(false);
       router.refresh();
     } catch (e) {

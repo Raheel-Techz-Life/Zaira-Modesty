@@ -1,7 +1,9 @@
 'use server';
 
+import { safeAction } from '@/lib/action-result';
 import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/admin-auth';
@@ -165,7 +167,7 @@ function missingForPublish(p: { name?: string; image_url?: string; description?:
   return missing;
 }
 
-export async function createProduct(formData: FormData): Promise<string> {
+async function createProductImpl(formData: FormData): Promise<string> {
   const product = parseProductForm(formData);
   if (!product.kind && formData.has('kind') === false) product.kind = inferKind(product.category);
   const { supabase, user } = await requireAdmin();
@@ -188,7 +190,7 @@ export async function createProduct(formData: FormData): Promise<string> {
   return data.id;
 }
 
-export async function updateProduct(formData: FormData) {
+async function updateProductImpl(formData: FormData) {
   const product = parseProductForm(formData);
   const id = z.string().uuid().safeParse(String(formData.get('id') ?? ''));
   if (!id.success) throw new Error('A valid product ID is required.');
@@ -208,7 +210,7 @@ export async function updateProduct(formData: FormData) {
   revalidateCatalogue(product.slug, existing.slug);
 }
 
-export async function toggleProductPublished(idValue: string, active: boolean) {
+async function toggleProductPublishedImpl(idValue: string, active: boolean) {
   const id = z.string().uuid().safeParse(idValue);
   if (!id.success) throw new Error('A valid product ID is required.');
   const { supabase } = await requireAdmin();
@@ -223,7 +225,7 @@ export async function toggleProductPublished(idValue: string, active: boolean) {
   revalidateCatalogue();
 }
 
-export async function setProductStock(idValue: string, inStock: boolean) {
+async function setProductStockImpl(idValue: string, inStock: boolean) {
   const id = z.string().uuid().parse(idValue);
   const { supabase } = await requireAdmin();
   const { error } = await supabase.from('products').update({ in_stock: inStock }).eq('id', id);
@@ -231,7 +233,7 @@ export async function setProductStock(idValue: string, inStock: boolean) {
   revalidateCatalogue();
 }
 
-export async function deleteProduct(idValue: string) {
+async function deleteProductImpl(idValue: string) {
   const id = z.string().uuid().parse(idValue);
   const { supabase } = await requireAdmin();
   const { error } = await supabase.from('products').delete().eq('id', id);
@@ -246,8 +248,30 @@ export async function deleteProduct(idValue: string) {
 }
 
 export async function signOutAdmin() {
+  const { DEMO_COOKIE } = await import('@/lib/demo');
+  (await cookies()).delete(DEMO_COOKIE);
   const supabase = await createClient();
   await supabase.auth.signOut();
   revalidatePath('/', 'layout');
   redirect('/');
+}
+
+export async function createProduct(...args: Parameters<typeof createProductImpl>) {
+  return safeAction(() => createProductImpl(...args));
+}
+
+export async function updateProduct(...args: Parameters<typeof updateProductImpl>) {
+  return safeAction(() => updateProductImpl(...args));
+}
+
+export async function toggleProductPublished(...args: Parameters<typeof toggleProductPublishedImpl>) {
+  return safeAction(() => toggleProductPublishedImpl(...args));
+}
+
+export async function setProductStock(...args: Parameters<typeof setProductStockImpl>) {
+  return safeAction(() => setProductStockImpl(...args));
+}
+
+export async function deleteProduct(...args: Parameters<typeof deleteProductImpl>) {
+  return safeAction(() => deleteProductImpl(...args));
 }

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Star } from 'lucide-react';
 import { setCustomerReviewPublished } from './actions/reviews';
+import { unwrap } from '@/lib/action-result';
 
 export default function CustomerReviewCard({
   id,
@@ -27,7 +28,7 @@ export default function CustomerReviewCard({
     setBusy(true);
     setError('');
     try {
-      await setCustomerReviewPublished(id, !isPublished);
+      unwrap(await setCustomerReviewPublished(id, !isPublished));
       setIsPublished(!isPublished);
     } catch (actionError) {
       setError(actionError instanceof Error ? actionError.message : 'Could not update this photo review.');

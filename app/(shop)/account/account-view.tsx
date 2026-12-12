@@ -12,6 +12,7 @@ import { deleteAddress, setDefaultAddress, updateProfile } from './actions';
 import type { Viewer } from '@/lib/auth';
 import type { CustomerOrder, SavedAddress } from '@/lib/account';
 import { moneyPaise } from '@/lib/products';
+import { unwrap } from '@/lib/action-result';
 
 const STEPS = ['confirmed', 'packed', 'shipped', 'delivered'] as const;
 const STATUS_LABEL: Record<string, string> = {
@@ -91,7 +92,7 @@ export default function AccountView({ viewer, addresses, orders }: { viewer: Vie
     setProfileBusy(true);
     setProfileMsg(null);
     try {
-      await updateProfile({ fullName: String(f.get('fullName') ?? ''), phone: String(f.get('phone') ?? ''), birthday: String(f.get('birthday') ?? ''), gender: String(f.get('gender') ?? '') });
+      unwrap(await updateProfile({ fullName: String(f.get('fullName') ?? ''), phone: String(f.get('phone') ?? ''), birthday: String(f.get('birthday') ?? ''), gender: String(f.get('gender') ?? '') }));
       setProfileMsg({ ok: true, text: 'Profile saved.' });
       setEditingProfile(false);
       router.refresh();
@@ -190,10 +191,10 @@ export default function AccountView({ viewer, addresses, orders }: { viewer: Vie
                     </div>
                     <div className="flex shrink-0 gap-1">
                       <button type="button" onClick={() => setAddressMode(a.id)} className="icon-btn h-9 w-9" aria-label="Edit address"><PencilLine size={15} /></button>
-                      <button type="button" onClick={async () => { if (confirm('Delete this address?')) { await deleteAddress(a.id); router.refresh(); } }} className="icon-btn h-9 w-9 hover:text-clay" aria-label="Delete address"><Trash2 size={15} /></button>
+                      <button type="button" onClick={async () => { if (confirm('Delete this address?')) { try { unwrap(await deleteAddress(a.id)); router.refresh(); } catch (e) { alert(e instanceof Error ? e.message : 'Could not delete.'); } } }} className="icon-btn h-9 w-9 hover:text-clay" aria-label="Delete address"><Trash2 size={15} /></button>
                     </div>
                   </div>
-                  {!a.isDefault && <button type="button" onClick={async () => { await setDefaultAddress(a.id); router.refresh(); }} className="mt-3 text-[13px] text-clay underline underline-offset-4">Set as default</button>}
+                  {!a.isDefault && <button type="button" onClick={async () => { try { unwrap(await setDefaultAddress(a.id)); router.refresh(); } catch (e) { alert(e instanceof Error ? e.message : 'Could not update.'); } }} className="mt-3 text-[13px] text-clay underline underline-offset-4">Set as default</button>}
                 </div>
               ))}
               {addresses.length === 0 && addressMode !== 'new' && (

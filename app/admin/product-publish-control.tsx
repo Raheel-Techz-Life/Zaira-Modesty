@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toggleProductPublished } from './actions/products';
+import { unwrap } from '@/lib/action-result';
 
 export default function ProductPublishControl({ id, active }: { id: string; active: boolean }) {
   const router = useRouter();
@@ -13,7 +14,7 @@ export default function ProductPublishControl({ id, active }: { id: string; acti
     setBusy(true);
     setError('');
     try {
-      await toggleProductPublished(id, !active);
+      unwrap(await toggleProductPublished(id, !active));
       router.refresh();
     } catch (actionError) {
       setError(actionError instanceof Error ? actionError.message : 'Could not change publish status.');

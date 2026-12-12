@@ -6,6 +6,7 @@ import { Check, Gift, ImagePlus, Search, Sparkles, X } from 'lucide-react';
 import { createProduct, updateProduct } from './actions/products';
 import { PRODUCT_KINDS, money, type ProductKind } from '@/lib/products';
 import type { AdminProduct } from './admin-dashboard';
+import { unwrap } from '@/lib/action-result';
 
 const FABRICS = ['Chiffon', 'Georgette', 'Modal', 'Satin', 'Cotton', 'Jersey', 'Crinkle', 'Viscose', 'Pashmina', 'Silk'];
 const CATEGORY_SUGGESTIONS: Record<ProductKind, string[]> = {
@@ -95,7 +96,7 @@ export default function ProductEditor({ product, initialKind, allProducts, categ
     setBusy(true);
     setError('');
     try {
-      if (product) await updateProduct(fd); else await createProduct(fd);
+      if (product) unwrap(await updateProduct(fd)); else unwrap(await createProduct(fd));
       onSaved();
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Could not save.');

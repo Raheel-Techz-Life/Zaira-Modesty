@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowUp, Check, ImagePlus, Loader2, RotateCcw, Sparkles, X } from 'lucide-react';
 import { askProductAssistant, type AssistantProposal } from './actions/assistant';
 import { createProduct, toggleProductPublished, updateProduct } from './actions/products';
+import { unwrap } from '@/lib/action-result';
 
 type Msg = { role: 'user' | 'assistant'; content: string; photos?: string[]; proposal?: AssistantProposal | null; applied?: string };
 type Photo = { file: File; url: string };
@@ -171,7 +172,7 @@ export default function ProductAssistant({ configured }: { configured: boolean }
       const formData = new FormData();
       formData.set('history', JSON.stringify(history));
       photos.forEach((p) => formData.append('photos', p.file));
-      const result = await askProductAssistant(formData);
+      const result = unwrap(await askProductAssistant(formData));
       setMessages([...next, { role: 'assistant', content: result.reply, proposal: result.proposal }]);
     } catch (askError) {
       setError(askError instanceof Error ? askError.message : 'The assistant couldn’t answer. Try again.');
@@ -222,14 +223,14 @@ export default function ProductAssistant({ configured }: { configured: boolean }
       let status: string;
       if (proposal.operation === 'create') {
         if (publish) f.set('publish', 'on');
-        await createProduct(f);
+        unwrap(await createProduct(f));
         status = publish ? 'Added to your store — it’s live now.' : 'Saved as a draft. Publish it from Products whenever you’re ready.';
       } else {
         f.set('id', proposal.productId!);
-        await updateProduct(f);
+        unwrap(await updateProduct(f));
         status = 'Changes saved.';
         if (publish !== proposal.currentlyLive) {
-          await toggleProductPublished(proposal.productId!, publish);
+          unwrap(await toggleProductPublished(proposal.productId!, publish));
           status = publish ? 'Changes saved and the item is live.' : 'Changes saved and the item is hidden from the store.';
         }
       }

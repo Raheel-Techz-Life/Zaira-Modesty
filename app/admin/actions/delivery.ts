@@ -1,5 +1,6 @@
 'use server';
 
+import { safeAction } from '@/lib/action-result';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/admin-auth';
@@ -11,7 +12,7 @@ const ruleSchema = z.object({
   fee: z.coerce.number().min(0, 'Fee cannot be negative.').max(100000),
 });
 
-export async function addShippingRule(input: { pincode: string; state: string; city: string; fee: number | string }) {
+async function addShippingRuleImpl(input: { pincode: string; state: string; city: string; fee: number | string }) {
   const parsed = ruleSchema.safeParse(input);
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Check the delivery rule.');
   const r = parsed.data;
@@ -31,10 +32,18 @@ export async function addShippingRule(input: { pincode: string; state: string; c
   revalidatePath('/admin');
 }
 
-export async function deleteShippingRule(id: string) {
+async function deleteShippingRuleImpl(id: string) {
   const ruleId = z.string().uuid().parse(id);
   const { supabase } = await requireAdmin();
   const { error } = await supabase.from('shipping_rules').delete().eq('id', ruleId);
   if (error) throw new Error(error.message);
   revalidatePath('/admin');
+}
+
+export async function addShippingRule(...args: Parameters<typeof addShippingRuleImpl>) {
+  return safeAction(() => addShippingRuleImpl(...args));
+}
+
+export async function deleteShippingRule(...args: Parameters<typeof deleteShippingRuleImpl>) {
+  return safeAction(() => deleteShippingRuleImpl(...args));
 }

@@ -41,11 +41,20 @@ export async function isCurrentUserAdmin() {
   return data?.role === 'admin' || isAllowlistedAdmin(user.email);
 }
 
+/** In the owner demo, every save is refused with a friendly message instead of a login redirect. */
+async function refuseIfDemo() {
+  const { isDemoSession, DEMO_REFUSAL } = await import('@/lib/demo');
+  if (await isDemoSession()) throw new Error(DEMO_REFUSAL);
+}
+
 export async function requireAdmin() {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) redirect('/login?setup=missing');
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/login?mode=owner&next=/admin');
+  if (!user) {
+    await refuseIfDemo();
+    redirect('/login?mode=owner&next=/admin');
+  }
 
   let profile = await readProfile(supabase, user.id);
 
@@ -53,9 +62,13 @@ export async function requireAdmin() {
     if (await syncOwnerRole(user.id, user.email)) {
       profile = await readProfile(supabase, user.id);
     } else {
+      await refuseIfDemo();
       redirect('/login?mode=owner&error=role_sync');
     }
   }
-  if (profile?.role !== 'admin') redirect('/login?mode=owner&error=not_admin');
+  if (profile?.role !== 'admin') {
+    await refuseIfDemo();
+    redirect('/login?mode=owner&error=not_admin');
+  }
   return { supabase, user, profile: profile!, viewer: viewerFrom(user, profile) };
 }

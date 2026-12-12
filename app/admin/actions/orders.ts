@@ -1,12 +1,13 @@
 'use server';
 
+import { safeAction } from '@/lib/action-result';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/admin-auth';
 
 const statusSchema = z.enum(['pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled', 'refunded']);
 
-export async function updateOrder(input: { id: string; status: string; trackingUrl?: string }) {
+async function updateOrderImpl(input: { id: string; status: string; trackingUrl?: string }) {
   const id = z.string().uuid().parse(input.id);
   const status = statusSchema.parse(input.status);
   // Only touch the tracking link when one is passed, so a status change never wipes it.
@@ -18,4 +19,8 @@ export async function updateOrder(input: { id: string; status: string; trackingU
   if (error) throw new Error(error.message);
   revalidatePath('/admin');
   revalidatePath('/account');
+}
+
+export async function updateOrder(...args: Parameters<typeof updateOrderImpl>) {
+  return safeAction(() => updateOrderImpl(...args));
 }

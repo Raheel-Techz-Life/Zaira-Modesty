@@ -1,5 +1,6 @@
 'use server';
 
+import { safeAction } from '@/lib/action-result';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
@@ -19,7 +20,7 @@ const profileSchema = z.object({
   gender: z.enum(['', 'female', 'male', 'other']),
 });
 
-export async function updateProfile(input: { fullName: string; phone: string; birthday: string; gender: string }) {
+async function updateProfileImpl(input: { fullName: string; phone: string; birthday: string; gender: string }) {
   const parsed = profileSchema.safeParse(input);
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Check your details.');
   const { supabase, user } = await currentUser();
@@ -51,7 +52,7 @@ const addressSchema = z.object({
 });
 export type AddressInput = z.input<typeof addressSchema>;
 
-export async function saveAddress(input: AddressInput) {
+async function saveAddressImpl(input: AddressInput) {
   const parsed = addressSchema.safeParse(input);
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Check the address.');
   const a = parsed.data;
@@ -82,7 +83,7 @@ export async function saveAddress(input: AddressInput) {
   revalidatePath('/checkout');
 }
 
-export async function deleteAddress(id: string) {
+async function deleteAddressImpl(id: string) {
   const parsedId = z.string().uuid().parse(id);
   const { supabase, user } = await currentUser();
   const { error } = await supabase.from('addresses').delete().eq('id', parsedId).eq('user_id', user.id);
@@ -90,11 +91,27 @@ export async function deleteAddress(id: string) {
   revalidatePath('/account');
 }
 
-export async function setDefaultAddress(id: string) {
+async function setDefaultAddressImpl(id: string) {
   const parsedId = z.string().uuid().parse(id);
   const { supabase, user } = await currentUser();
   await supabase.from('addresses').update({ is_default: false }).eq('user_id', user.id);
   const { error } = await supabase.from('addresses').update({ is_default: true }).eq('id', parsedId).eq('user_id', user.id);
   if (error) throw new Error(error.message);
   revalidatePath('/account');
+}
+
+export async function updateProfile(...args: Parameters<typeof updateProfileImpl>) {
+  return safeAction(() => updateProfileImpl(...args));
+}
+
+export async function saveAddress(...args: Parameters<typeof saveAddressImpl>) {
+  return safeAction(() => saveAddressImpl(...args));
+}
+
+export async function deleteAddress(...args: Parameters<typeof deleteAddressImpl>) {
+  return safeAction(() => deleteAddressImpl(...args));
+}
+
+export async function setDefaultAddress(...args: Parameters<typeof setDefaultAddressImpl>) {
+  return safeAction(() => setDefaultAddressImpl(...args));
 }

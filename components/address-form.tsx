@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import type { SavedAddress } from '@/lib/account';
 import { saveAddress } from '@/app/(shop)/account/actions';
+import { unwrap } from '@/lib/action-result';
 
 export const INDIAN_STATES = ['Andaman and Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Ladakh', 'Lakshadweep', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal'];
 
@@ -18,7 +19,7 @@ export default function AddressForm({ address, defaultName = '', defaultPhone = 
     setBusy(true);
     setError('');
     try {
-      await saveAddress({
+      unwrap(await saveAddress({
         id: address?.id,
         label: String(f.get('label') || 'Home'),
         recipientName: String(f.get('recipientName') ?? ''),
@@ -30,7 +31,7 @@ export default function AddressForm({ address, defaultName = '', defaultPhone = 
         state: String(f.get('state') ?? ''),
         pincode: String(f.get('pincode') ?? ''),
         isDefault: f.get('isDefault') === 'on',
-      });
+      }));
       onDone();
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Could not save this address.');

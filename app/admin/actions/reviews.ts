@@ -1,10 +1,11 @@
 'use server';
 
+import { safeAction } from '@/lib/action-result';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/admin-auth';
 
-export async function setCustomerReviewPublished(reviewIdValue: string, published: boolean) {
+async function setCustomerReviewPublishedImpl(reviewIdValue: string, published: boolean) {
   const reviewId = z.string().uuid().safeParse(reviewIdValue);
   if (!reviewId.success) throw new Error('A valid review ID is required.');
 
@@ -27,4 +28,8 @@ export async function setCustomerReviewPublished(reviewIdValue: string, publishe
 
   revalidatePath('/admin');
   revalidatePath(`/products/${product.slug}`);
+}
+
+export async function setCustomerReviewPublished(...args: Parameters<typeof setCustomerReviewPublishedImpl>) {
+  return safeAction(() => setCustomerReviewPublishedImpl(...args));
 }

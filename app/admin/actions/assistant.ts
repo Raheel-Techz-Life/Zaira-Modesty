@@ -1,5 +1,6 @@
 'use server';
 
+import { safeAction } from '@/lib/action-result';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/admin-auth';
 
@@ -172,7 +173,7 @@ async function callGemini(apiKey: string, body: unknown) {
   throw new Error(`The AI service returned an error (${lastStatus}). Try again.`);
 }
 
-export async function askProductAssistant(formData: FormData): Promise<AssistantResult> {
+async function askProductAssistantImpl(formData: FormData): Promise<AssistantResult> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) throw new Error('The assistant is off. Add GEMINI_API_KEY in Vercel and redeploy.');
 
@@ -256,4 +257,8 @@ export async function askProductAssistant(formData: FormData): Promise<Assistant
       bundleNames: bundle.map((id) => byId.get(id)!.name),
     },
   };
+}
+
+export async function askProductAssistant(...args: Parameters<typeof askProductAssistantImpl>) {
+  return safeAction(() => askProductAssistantImpl(...args));
 }

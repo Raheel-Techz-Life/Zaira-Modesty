@@ -19,6 +19,7 @@ import { addShippingRule, deleteShippingRule } from './actions/delivery';
 import { PRODUCT_KINDS, moneyPaise, money, type Product, type ProductKind } from '@/lib/products';
 import type { Viewer } from '@/lib/auth';
 import type { StorefrontContent } from '@/lib/storefront-content';
+import { unwrap } from '@/lib/action-result';
 
 export type AdminProduct = Product & { active: boolean; featured: boolean };
 export type { AdminOrder } from './orders-board';
@@ -174,12 +175,12 @@ function ProductsTab({ products, categories, openEdit, openNew }: { products: Ad
               {p.kind === 'hamper' && <p className="mt-2 text-[12.5px] text-clay">{p.bundleProductIds.length} items inside</p>}
               <div className="mt-4 flex flex-wrap gap-1.5">
                 <button type="button" onClick={() => setEditing(p)} className="btn-outline btn-sm"><Pencil size={13} /> Edit</button>
-                <button type="button" onClick={() => run(async () => { await toggleProductPublished(p.id, !p.active); router.refresh(); })} className="btn-outline btn-sm">
+                <button type="button" onClick={() => run(async () => { unwrap(await toggleProductPublished(p.id, !p.active)); router.refresh(); })} className="btn-outline btn-sm">
                   {p.active ? <><EyeOff size={13} /> Unpublish</> : <><Eye size={13} /> Publish</>}
                 </button>
-                <button type="button" onClick={() => run(async () => { await setProductStock(p.id, !p.inStock); router.refresh(); })} className="btn-outline btn-sm">{p.inStock ? 'Mark sold out' : 'Back in stock'}</button>
+                <button type="button" onClick={() => run(async () => { unwrap(await setProductStock(p.id, !p.inStock)); router.refresh(); })} className="btn-outline btn-sm">{p.inStock ? 'Mark sold out' : 'Back in stock'}</button>
                 {p.active && <Link href={`/products/${p.slug}`} target="_blank" className="icon-btn h-[38px] w-[38px]" aria-label="View on store"><ArrowUpRight size={15} /></Link>}
-                <button type="button" onClick={() => { if (confirm(`Delete “${p.name}”? This cannot be undone.`)) run(async () => { await deleteProduct(p.id); router.refresh(); }); }} className="icon-btn h-[38px] w-[38px] text-muted hover:text-clay" aria-label="Delete"><Trash2 size={15} /></button>
+                <button type="button" onClick={() => { if (confirm(`Delete “${p.name}”? This cannot be undone.`)) run(async () => { unwrap(await deleteProduct(p.id)); router.refresh(); }); }} className="icon-btn h-[38px] w-[38px] text-muted hover:text-clay" aria-label="Delete"><Trash2 size={15} /></button>
               </div>
             </div>
           </article>
@@ -220,7 +221,7 @@ function DeliveryTab({ rules }: { rules: ShippingRule[] }) {
     const f = new FormData(form);
     setBusy(true);
     run(async () => {
-      await addShippingRule({ pincode: String(f.get('pincode') ?? ''), state: String(f.get('state') ?? ''), city: String(f.get('city') ?? ''), fee: String(f.get('fee') ?? '0') });
+      unwrap(await addShippingRule({ pincode: String(f.get('pincode') ?? ''), state: String(f.get('state') ?? ''), city: String(f.get('city') ?? ''), fee: String(f.get('fee') ?? '0') }));
       form.reset();
       router.refresh();
     }).finally(() => setBusy(false));
@@ -249,7 +250,7 @@ function DeliveryTab({ rules }: { rules: ShippingRule[] }) {
               <MapPin size={16} className="text-clay" />
               <span className="flex-1">{[r.pincode, r.city, r.state].filter(Boolean).join(' · ') || 'All of India'}</span>
               <span className="font-medium tabular-nums">{r.feePaise ? moneyPaise(r.feePaise) : 'Free'}</span>
-              <button type="button" onClick={() => run(async () => { await deleteShippingRule(r.id); router.refresh(); })} className="icon-btn h-9 w-9 text-muted hover:text-clay" aria-label="Delete rule"><Trash2 size={15} /></button>
+              <button type="button" onClick={() => run(async () => { unwrap(await deleteShippingRule(r.id)); router.refresh(); })} className="icon-btn h-9 w-9 text-muted hover:text-clay" aria-label="Delete rule"><Trash2 size={15} /></button>
             </li>
           ))}
           {rules.length === 0 && <li className="py-8 text-center text-[14px] text-muted">No delivery rules yet.</li>}
@@ -288,7 +289,7 @@ function DatabaseUpdateBanner({ sql, editorUrl }: { sql: string; editorUrl: stri
 
 /* ---------------- Shell ---------------- */
 export default function AdminDashboard(props: {
-  migrationSql: string; sqlEditorUrl: string; tab: string; stage?: string; openEdit?: string; openNew?: string; viewer: Viewer; products: AdminProduct[]; orders: AdminOrder[]; reviews: AdminReview[]; rules: ShippingRule[];
+  demo?: boolean; migrationSql: string; sqlEditorUrl: string; tab: string; stage?: string; openEdit?: string; openNew?: string; viewer: Viewer; products: AdminProduct[]; orders: AdminOrder[]; reviews: AdminReview[]; rules: ShippingRule[];
   content: StorefrontContent; categories: string[]; schemaOutdated: boolean; assistantConfigured: boolean;
   razorpayConfigured: boolean; webhookConfigured: boolean; serviceRoleConfigured: boolean;
 }) {
@@ -351,6 +352,11 @@ export default function AdminDashboard(props: {
         </header>
 
         <main className="px-4 py-5 sm:px-8 sm:py-8">
+          {props.demo && (
+            <p className="mb-5 rounded-2xl bg-cocoa px-4 py-3 text-[13.5px] leading-6 text-ivory">
+              <strong>Demo preview.</strong> These are sample orders and nothing you press is saved. To run the real shop, sign in with the owner’s Google account.
+            </p>
+          )}
           {props.schemaOutdated && <DatabaseUpdateBanner sql={props.migrationSql} editorUrl={props.sqlEditorUrl} />}
           <div key={tab} className="animate-fade-in">
             {tab === 'overview' && <HomeTab orders={props.orders} products={props.products} go={go} goOrders={goOrders} flags={flags} aiReady={props.assistantConfigured} />}

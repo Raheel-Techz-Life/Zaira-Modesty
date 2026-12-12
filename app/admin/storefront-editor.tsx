@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Plus, Save, Star, Trash2 } from 'lucide-react';
 import type { StorefrontContent } from '@/lib/storefront-content';
 import { saveStorefrontContent } from './actions/storefront';
+import { unwrap } from '@/lib/action-result';
 
 type TextKey = Exclude<keyof StorefrontContent, 'sections' | 'testimonials' | 'returnWindowDays'>;
 type Testimonial = StorefrontContent['testimonials'][number];
@@ -110,7 +111,7 @@ export default function StorefrontEditor({
     setMessage('');
     setError('');
     try {
-      await saveStorefrontContent(formData);
+      unwrap(await saveStorefrontContent(formData));
       setMessage('Your homepage changes are saved.');
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Could not save your homepage changes.');

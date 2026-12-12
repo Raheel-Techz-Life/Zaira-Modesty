@@ -1,10 +1,11 @@
 'use server';
 
+import { safeAction } from '@/lib/action-result';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/admin-auth';
 import { storefrontContentSchema } from '@/lib/storefront-content';
 
-export async function saveStorefrontContent(formData: FormData) {
+async function saveStorefrontContentImpl(formData: FormData) {
   const sections = {
     collection: formData.get('section.collection') === 'on',
     style: formData.get('section.style') === 'on',
@@ -64,4 +65,8 @@ export async function saveStorefrontContent(formData: FormData) {
   if (error) throw new Error(error.message);
 
   revalidatePath('/', 'layout');
+}
+
+export async function saveStorefrontContent(...args: Parameters<typeof saveStorefrontContentImpl>) {
+  return safeAction(() => saveStorefrontContentImpl(...args));
 }
