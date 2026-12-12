@@ -9,9 +9,12 @@ const statusSchema = z.enum(['pending', 'confirmed', 'packed', 'shipped', 'deliv
 export async function updateOrder(input: { id: string; status: string; trackingUrl?: string }) {
   const id = z.string().uuid().parse(input.id);
   const status = statusSchema.parse(input.status);
-  const trackingUrl = z.string().trim().max(500).refine((v) => !v || v.startsWith('https://'), 'Tracking link must start with https://').parse(input.trackingUrl ?? '');
+  // Only touch the tracking link when one is passed, so a status change never wipes it.
+  const trackingUrl = input.trackingUrl === undefined ? undefined
+    : z.string().trim().max(500).refine((v) => !v || v.startsWith('https://'), 'Tracking link must start with https://').parse(input.trackingUrl);
   const { supabase } = await requireAdmin();
-  const { error } = await supabase.from('orders').update({ status, tracking_url: trackingUrl || null }).eq('id', id);
+  const { error } = await supabase.from('orders')
+    .update({ status, ...(trackingUrl !== undefined ? { tracking_url: trackingUrl || null } : {}) }).eq('id', id);
   if (error) throw new Error(error.message);
   revalidatePath('/admin');
   revalidatePath('/account');

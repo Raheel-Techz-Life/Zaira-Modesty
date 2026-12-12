@@ -22,6 +22,13 @@ const checkoutSchema = z.object({
     pincode: z.string().trim().regex(/^[0-9]{6}$/),
   }).strict(),
   saveAddress: z.boolean().optional().default(false),
+  // Gift orders: `customer` is the recipient; the sender's details and note travel with the order.
+  gift: z.object({
+    senderName: z.string().trim().min(2).max(120),
+    senderPhone: z.string().trim().regex(/^\+?[0-9]{10,15}$/),
+    message: z.string().trim().max(300).optional().default(''),
+    hidePrices: z.boolean().optional().default(true),
+  }).strict().nullable().optional().default(null),
 }).strict().superRefine((request, context) => {
   if (new Set(request.items.map((item) => item.id)).size !== request.items.length) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ['items'], message: 'Remove duplicate items from your bag and try again.' });
@@ -77,7 +84,7 @@ export async function POST(request: Request) {
     }, { status: 503 });
   }
 
-  const { items, customer, expectedSubtotalPaise, saveAddress } = parsed.data;
+  const { items, customer, expectedSubtotalPaise, saveAddress, gift } = parsed.data;
   let userId: string | null = null;
   try {
     const session = await createClient();
@@ -181,6 +188,13 @@ export async function POST(request: Request) {
         city: customer.city,
         state: customer.state,
         pincode: customer.pincode,
+        ...(gift ? {
+          is_gift: true,
+          gift_message: gift.message,
+          hide_prices: gift.hidePrices,
+          sender_name: gift.senderName,
+          sender_phone: gift.senderPhone,
+        } : {}),
         country: 'India',
       },
     }).select('id').single();
@@ -215,7 +229,7 @@ export async function POST(request: Request) {
       throw new Error('Could not prepare the payment. Please try again.');
     }
 
-    if (userId && saveAddress) {
+    if (userId && saveAddress && !gift) {
       const { count } = await supabase.from('addresses').select('id', { count: 'exact', head: true }).eq('user_id', userId);
       const { error: addressError } = await supabase.from('addresses').insert({
         user_id: userId, recipient_name: customer.name, phone: customer.phone, line1: customer.line1,

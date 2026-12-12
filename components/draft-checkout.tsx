@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { z } from 'zod';
-import { Check, ChevronDown, ChevronLeft, Lock, MapPin, PartyPopper, Plus, ShieldCheck, UserRound } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, Gift, Lock, MapPin, PartyPopper, Plus, ShieldCheck, UserRound } from 'lucide-react';
 import { useCart } from '@/components/cart-provider';
 import { INDIAN_STATES } from '@/components/address-form';
 import { moneyPaise, type Product } from '@/lib/products';
@@ -25,6 +25,7 @@ const verifiedPaymentSchema = z.object({ orderNumber: z.string(), confirmed: z.l
 
 type PreparedOrder = z.infer<typeof preparedOrderSchema>;
 type Customer = { name: string; email: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string };
+type GiftDetails = { senderName: string; senderPhone: string; message: string; hidePrices: boolean };
 type RazorpayPaymentResponse = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
 type RazorpayOptions = {
   key: string; amount: number; currency: 'INR'; name: string; description: string; order_id: string; image?: string;
@@ -63,6 +64,8 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
   const defaultAddress = addresses.find((a) => a.isDefault) ?? addresses[0];
   const [selectedAddressId, setSelectedAddressId] = useState<string>(defaultAddress?.id ?? 'new');
   const [saveAddress, setSaveAddress] = useState(true);
+  const [isGift, setIsGift] = useState(false);
+  const [gift, setGift] = useState<GiftDetails | null>(null);
   const [preparedOrder, setPreparedOrder] = useState<PreparedOrder | null>(null);
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [confirmedOrderNumber, setConfirmedOrderNumber] = useState('');
@@ -116,6 +119,13 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
     }
     if (!checkoutConfigured || busy || unconfirmedPaymentOrder || !hydrated) return;
     const details = readCustomer(event.currentTarget);
+    const giftForm = new FormData(event.currentTarget);
+    const giftDetails: GiftDetails | null = isGift ? {
+      senderName: String(giftForm.get('senderName') ?? '').trim(),
+      senderPhone: String(giftForm.get('senderPhone') ?? '').trim(),
+      message: String(giftForm.get('giftMessage') ?? '').trim(),
+      hidePrices: giftForm.get('hidePrices') === 'on',
+    } : null;
     setBusy(true);
     setError('');
     setPreparedOrder(null);
@@ -127,7 +137,8 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
           items: availableItems.map((item) => ({ id: item.id, quantity: item.qty })),
           expectedSubtotalPaise: subtotalPaise,
           customer: details,
-          saveAddress: Boolean(viewer) && selectedAddressId === 'new' && saveAddress,
+          saveAddress: Boolean(viewer) && selectedAddressId === 'new' && saveAddress && !isGift,
+          gift: giftDetails,
         }),
       });
       const result = await response.json() as unknown;
@@ -138,6 +149,7 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
       const parsed = preparedOrderSchema.safeParse(result);
       if (!parsed.success) throw new Error('The store returned an invalid order summary. Please try again.');
       setCustomer(details);
+      setGift(giftDetails);
       setPreparedOrder(parsed.data);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (reviewError) {
@@ -294,6 +306,13 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
                         <p className="mt-3 font-medium">{customer.name} · {customer.phone}</p>
                         <p className="text-[14px] text-muted">{[customer.line1, customer.line2].filter(Boolean).join(', ')}, {customer.city}, {customer.state} {customer.pincode}</p>
                         <p className="mt-1 text-[14px] text-muted">{customer.email}</p>
+                        {gift && (
+                          <div className="mt-4 rounded-2xl bg-cream/70 p-3 text-[13.5px]">
+                            <p className="flex items-center gap-2 font-medium text-clay"><Gift size={15} /> Gift from {gift.senderName}</p>
+                            {gift.message && <p className="mt-1 italic text-cocoa-soft">“{gift.message}”</p>}
+                            <p className="mt-1 text-muted">{gift.hidePrices ? 'Prices will be left out of the parcel.' : 'Prices may be included in the parcel.'}</p>
+                          </div>
+                        )}
                       </div>
                       {!unconfirmedPaymentOrder && <button type="button" onClick={() => { setPreparedOrder(null); setError(''); }} className="btn-outline btn-sm">Change</button>}
                     </div>
@@ -330,8 +349,33 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
                     </label>
                   </div>
 
+                  <div className={`card p-5 transition sm:p-6 ${isGift ? 'ring-1 ring-clay/40' : ''}`}>
+                    <label className="flex cursor-pointer items-center justify-between gap-4">
+                      <span className="flex items-center gap-3">
+                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-cream text-clay"><Gift size={18} /></span>
+                        <span><span className="block text-[15px] text-ink">This is a gift</span><span className="block text-[12.5px] text-muted">Send it to someone else, with a note</span></span>
+                      </span>
+                      <input type="checkbox" checked={isGift} onChange={(e) => { setIsGift(e.target.checked); if (e.target.checked) setSelectedAddressId('new'); }} className="peer sr-only" />
+                      <span aria-hidden="true" className={`relative h-7 w-12 shrink-0 rounded-full transition ${isGift ? 'bg-clay' : 'bg-line'}`}>
+                        <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${isGift ? 'left-6' : 'left-1'}`} />
+                      </span>
+                    </label>
+                    {isGift && (
+                      <div className="mt-5 grid animate-fade-in gap-4 sm:grid-cols-2">
+                        <label className="label">Your name<input required name="senderName" defaultValue={viewer?.name} maxLength={120} className="field" /></label>
+                        <label className="label">Your phone<input required type="tel" name="senderPhone" inputMode="tel" pattern="[+]?[0-9]{10,15}" defaultValue={viewer?.phone} maxLength={16} className="field" /></label>
+                        <label className="label sm:col-span-2">Gift note <span className="text-muted">(optional — we’ll write it on a card)</span>
+                          <textarea name="giftMessage" rows={3} maxLength={300} placeholder="Eid Mubarak, Ammi! Love, Sara" className="field" />
+                        </label>
+                        <label className="flex items-center gap-2 text-[13.5px] text-cocoa-soft sm:col-span-2">
+                          <input type="checkbox" name="hidePrices" defaultChecked className="h-4 w-4 accent-clay" /> Don’t include prices in the parcel
+                        </label>
+                      </div>
+                    )}
+                  </div>
+
                   <div className="card p-5 sm:p-6">
-                    <p className="eyebrow">Delivery address</p>
+                    <p className="eyebrow">{isGift ? 'Who is it going to?' : 'Delivery address'}</p>
                     {addresses.length > 0 && (
                       <div className="mt-4 grid gap-3 sm:grid-cols-2">
                         {addresses.map((a) => (
@@ -350,8 +394,8 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
                     )}
                     {selectedAddressId === 'new' && (
                       <div className="mt-5 grid animate-fade-in gap-4 sm:grid-cols-2">
-                        <label className="label sm:col-span-2">Full name<input required name="name" autoComplete="name" defaultValue={viewer?.name} maxLength={120} className="field" /></label>
-                        <label className="label sm:col-span-2">Phone<input required type="tel" name="phone" autoComplete="tel" inputMode="tel" pattern="[+]?[0-9]{10,15}" defaultValue={viewer?.phone} maxLength={16} placeholder="10-digit mobile number" className="field" /></label>
+                        <label className="label sm:col-span-2">{isGift ? 'Recipient’s full name' : 'Full name'}<input key={`n-${isGift}`} required name="name" autoComplete={isGift ? 'off' : 'name'} defaultValue={isGift ? '' : viewer?.name} maxLength={120} className="field" /></label>
+                        <label className="label sm:col-span-2">{isGift ? 'Recipient’s phone (for the courier)' : 'Phone'}<input key={`p-${isGift}`} required type="tel" name="phone" autoComplete={isGift ? 'off' : 'tel'} inputMode="tel" pattern="[+]?[0-9]{10,15}" defaultValue={isGift ? '' : viewer?.phone} maxLength={16} placeholder="10-digit mobile number" className="field" /></label>
                         <label className="label sm:col-span-2">House / flat, street<input required name="line1" autoComplete="address-line1" maxLength={240} className="field" /></label>
                         <label className="label sm:col-span-2">Area, landmark <span className="text-muted">(optional)</span><input name="line2" autoComplete="address-line2" maxLength={240} className="field" /></label>
                         <label className="label">City<input required name="city" autoComplete="address-level2" maxLength={100} className="field" /></label>
@@ -362,7 +406,7 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
                             {INDIAN_STATES.map((s) => <option key={s}>{s}</option>)}
                           </select>
                         </label>
-                        {viewer && (
+                        {viewer && !isGift && (
                           <label className="flex items-center gap-2 text-[13.5px] text-cocoa-soft sm:col-span-2">
                             <input type="checkbox" checked={saveAddress} onChange={(e) => setSaveAddress(e.target.checked)} className="h-4 w-4 accent-clay" /> Save this address to my profile
                           </label>

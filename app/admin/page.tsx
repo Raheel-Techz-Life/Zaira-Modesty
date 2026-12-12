@@ -17,7 +17,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const [productsRes, ordersRes, contentRes, reviewsRes, rulesRes, categoriesRes, profileColumnsRes] = await Promise.all([
     supabase.from('products').select(`${PRODUCT_COLUMNS},active`).order('created_at', { ascending: false }),
     supabase.from('orders')
-      .select('id,order_number,status,payment_status,total_paise,shipping_paise,created_at,tracking_url,address_snapshot,user_id,order_items(product_name,quantity,unit_price_paise)')
+      .select('id,order_number,status,payment_status,total_paise,shipping_paise,created_at,tracking_url,address_snapshot,user_id,order_items(product_id,product_name,quantity,unit_price_paise)')
       .order('created_at', { ascending: false }).limit(100),
     supabase.from('storefront_content').select('content').eq('id', 'homepage').maybeSingle(),
     supabase.from('reviews').select('id,product_id,rating,image_path,published,created_at,products(name)')
@@ -44,12 +44,24 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     } catch { return []; }
   });
 
-  const orders: AdminOrder[] = (ordersRes.data ?? []).map((o) => ({
-    id: o.id, orderNumber: o.order_number, status: o.status, paymentStatus: o.payment_status,
-    totalPaise: o.total_paise, shippingPaise: o.shipping_paise, createdAt: o.created_at, trackingUrl: o.tracking_url ?? '',
-    address: (o.address_snapshot ?? {}) as Record<string, string>, registered: Boolean(o.user_id),
-    items: (o.order_items ?? []).map((i) => ({ name: i.product_name, quantity: i.quantity, unitPricePaise: i.unit_price_paise })),
-  }));
+  const imageById = new Map(products.map((p) => [p.id, p.image]));
+  const text = (v: unknown) => (typeof v === 'string' ? v : '');
+  const orders: AdminOrder[] = (ordersRes.data ?? []).map((o) => {
+    const a = (o.address_snapshot ?? {}) as Record<string, unknown>;
+    return {
+      id: o.id, orderNumber: o.order_number, status: o.status, paymentStatus: o.payment_status,
+      totalPaise: o.total_paise, shippingPaise: o.shipping_paise, createdAt: o.created_at, trackingUrl: o.tracking_url ?? '',
+      registered: Boolean(o.user_id),
+      to: {
+        name: text(a.recipient_name), phone: text(a.phone), email: text(a.email), line1: text(a.line1), line2: text(a.line2),
+        city: text(a.city), state: text(a.state), pincode: text(a.pincode),
+      },
+      gift: a.is_gift ? { from: text(a.sender_name), phone: text(a.sender_phone), message: text(a.gift_message), hidePrices: a.hide_prices !== false } : null,
+      items: (o.order_items ?? []).map((i) => ({
+        name: i.product_name, quantity: i.quantity, unitPricePaise: i.unit_price_paise, image: imageById.get(i.product_id ?? '') ?? '',
+      })),
+    };
+  });
 
   let content = defaultStorefrontContent;
   if (contentRes.data) content = mergeStorefrontContent(contentRes.data.content);
@@ -72,6 +84,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       migrationSql={schemaOutdated ? await getPendingMigrationSql() : ''}
       sqlEditorUrl={supabaseSqlEditorUrl()}
       tab={tab}
+      stage={typeof params.stage === 'string' ? params.stage : undefined}
       openEdit={typeof params.edit === 'string' ? params.edit : undefined}
       openNew={typeof params.new === 'string' ? params.new : undefined}
       viewer={viewer}
