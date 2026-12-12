@@ -17,7 +17,12 @@ export async function completeGoogleSignIn(mode: 'customer' | 'owner', next: str
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: 'oauth', destination: `/login?error=oauth&mode=${mode}` };
-  const result = await finishSignIn(user, mode === 'owner' ? 'owner' : 'customer', next);
-  revalidatePath('/', 'layout');
-  return result;
+  try {
+    const result = await finishSignIn(user, mode === 'owner' ? 'owner' : 'customer', next);
+    revalidatePath('/', 'layout');
+    return result;
+  } catch (finishError) {
+    console.error('Post-sign-in step failed.', finishError);
+    return { error: null, destination: '/' };
+  }
 }

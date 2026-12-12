@@ -32,7 +32,14 @@ export async function middleware(request: NextRequest) {
     },
   }});
   // Refreshes the session cookie so server components always see the signed-in user.
-  const { data: { user } } = await supabase.auth.getUser();
+  let user = null;
+  try {
+    ({ data: { user } } = await supabase.auth.getUser());
+  } catch (error) {
+    // Supabase unreachable: let the page load rather than failing every request.
+    console.error('Session refresh failed.', error);
+    return response;
+  }
 
   const { pathname, search } = request.nextUrl;
   if (!user && PROTECTED.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {

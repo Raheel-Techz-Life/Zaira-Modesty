@@ -10,13 +10,26 @@ import { isAllowlistedAdmin, viewerFrom, type ProfileRow } from '@/lib/auth';
  */
 export async function syncOwnerRole(userId: string, email?: string | null) {
   if (!isAllowlistedAdmin(email) || !process.env.SUPABASE_SERVICE_ROLE_KEY) return false;
-  const admin = createAdminClient();
-  const { error } = await admin.from('profiles').upsert({ id: userId, role: 'admin' }, { onConflict: 'id' });
-  if (error) {
+  try {
+    const admin = createAdminClient();
+    const { error } = await admin.from('profiles').upsert({ id: userId, role: 'admin' }, { onConflict: 'id' });
+    if (error) {
+      console.error('Could not grant the owner admin role.', error);
+      return false;
+    }
+    return true;
+  } catch (error) {
     console.error('Could not grant the owner admin role.', error);
     return false;
   }
-  return true;
+}
+
+/** Reads the profile, falling back to the original columns if the newer migrations haven't run. */
+async function readProfile(supabase: Awaited<ReturnType<typeof createClient>>, userId: string) {
+  const full = await supabase.from('profiles').select('full_name,email,phone,avatar_url,role').eq('id', userId).maybeSingle<ProfileRow>();
+  if (!full.error) return full.data;
+  const legacy = await supabase.from('profiles').select('full_name,role').eq('id', userId).maybeSingle<ProfileRow>();
+  return legacy.data ?? null;
 }
 
 export async function isCurrentUserAdmin() {
@@ -34,13 +47,11 @@ export async function requireAdmin() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login?mode=owner&next=/admin');
 
-  let { data: profile } = await supabase.from('profiles')
-    .select('full_name,email,phone,avatar_url,role').eq('id', user.id).maybeSingle<ProfileRow>();
+  let profile = await readProfile(supabase, user.id);
 
   if (profile?.role !== 'admin' && isAllowlistedAdmin(user.email)) {
     if (await syncOwnerRole(user.id, user.email)) {
-      ({ data: profile } = await supabase.from('profiles')
-        .select('full_name,email,phone,avatar_url,role').eq('id', user.id).maybeSingle<ProfileRow>());
+      profile = await readProfile(supabase, user.id);
     } else {
       redirect('/login?mode=owner&error=role_sync');
     }
