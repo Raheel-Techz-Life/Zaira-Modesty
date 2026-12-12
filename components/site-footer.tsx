@@ -16,8 +16,8 @@ export default function SiteFooter({ tagline, instagramUrl, viewer }: { tagline:
         <div className="col-span-2 md:col-span-1">
           <p className="font-serif text-[34px] font-medium tracking-[.2em]">ZAIRA</p>
           <p className="mt-1 text-[9px] uppercase tracking-[.55em] text-ivory/60">Modesty</p>
-          <p className="mt-6 font-serif text-[18px] italic text-ivory/85">Zaira Modesty by Haniya</p>
-          <p className="mt-2 max-w-xs text-[14px] leading-7 text-ivory/65">{tagline}</p>
+          <p className="mt-2 font-serif text-[17px] italic text-ivory/80">by Haniya</p>
+          <p className="mt-6 max-w-xs text-[14px] leading-7 text-ivory/65">{tagline}</p>
           {instagramUrl && (
             <a href={instagramUrl} target="_blank" rel="noreferrer" className="mt-6 inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-[13px] transition hover:bg-white hover:text-cocoa">
               <Instagram size={16} /> Follow on Instagram
