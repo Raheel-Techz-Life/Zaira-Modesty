@@ -38,7 +38,7 @@ export default function Storefront({
 
       {/* HERO */}
       <section className="relative overflow-hidden">
-        <div className="container-x grid items-center gap-10 pb-14 pt-6 md:grid-cols-[1.05fr_.95fr] md:gap-14 md:pb-24 md:pt-12">
+        <div className="container-x grid items-center gap-8 pb-6 pt-6 md:grid-cols-[1.05fr_.95fr] md:gap-14 md:pb-24 md:pt-12">
           <div className="relative z-10">
             <p className="eyebrow animate-fade-up flex items-center gap-2"><Sparkles size={13} /> {content.heroEyebrow}</p>
             <h1 className="h-display mt-4 animate-fade-up text-[50px] [animation-delay:80ms] sm:mt-5 sm:text-[76px] lg:text-[96px]">
@@ -52,11 +52,14 @@ export default function Storefront({
               </Link>
               <Link href="/collections?kind=hamper" className="btn-outline w-full sm:w-auto"><Gift size={16} /> Build a gift</Link>
             </div>
-            <dl className="mt-8 grid max-w-md animate-fade-up grid-cols-3 gap-6 border-t border-line pt-5 [animation-delay:320ms] sm:mt-12 sm:pt-6">
+            {/* Shop counters: desktop only, and only once there is something to count. */}
+            {products.length > 0 && (
+            <dl className="mt-12 hidden max-w-md animate-fade-up grid-cols-3 gap-6 border-t border-line pt-6 [animation-delay:320ms] sm:grid">
               <div><dt className="text-[11px] uppercase tracking-[.16em] text-muted">Pieces</dt><dd className="mt-1 font-serif text-[30px]">{products.length || '—'}</dd></div>
               <div><dt className="text-[11px] uppercase tracking-[.16em] text-muted">Fabrics</dt><dd className="mt-1 font-serif text-[30px]">{new Set(products.map((p) => p.category)).size || '—'}</dd></div>
               <div><dt className="text-[11px] uppercase tracking-[.16em] text-muted">Hampers</dt><dd className="mt-1 font-serif text-[30px]">{hampers.length || '—'}</dd></div>
             </dl>
+            )}
           </div>
 
           <div className="relative mx-auto w-full max-w-[540px]">
@@ -87,7 +90,7 @@ export default function Storefront({
 
       {/* CATEGORY TILES */}
       {content.sections.collection && (
-        <section id="collections" className="container-x scroll-mt-24 py-10">
+        <section id="collections" className="container-x scroll-mt-24 pb-10 pt-4 sm:py-10">
           <Reveal className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="eyebrow">{content.collectionKicker}</p>
