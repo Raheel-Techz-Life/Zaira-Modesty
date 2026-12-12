@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
 import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { createClient } from '@/lib/supabase/server';
 
 const checkoutSchema = z.object({
   items: z.array(z.object({
@@ -15,10 +16,12 @@ const checkoutSchema = z.object({
     email: z.string().trim().email().max(254),
     phone: z.string().trim().regex(/^\+?[0-9]{10,15}$/),
     line1: z.string().trim().min(5).max(240),
+    line2: z.string().trim().max(240).optional().default(''),
     city: z.string().trim().min(2).max(100),
     state: z.string().trim().min(2).max(100),
     pincode: z.string().trim().regex(/^[0-9]{6}$/),
   }).strict(),
+  saveAddress: z.boolean().optional().default(false),
 }).strict().superRefine((request, context) => {
   if (new Set(request.items.map((item) => item.id)).size !== request.items.length) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ['items'], message: 'Remove duplicate items from your bag and try again.' });
@@ -28,8 +31,8 @@ const checkoutSchema = z.object({
 function getRazorpay() {
   const keyId = process.env.RAZORPAY_KEY_ID;
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
-  if (!keyId || !keySecret || !process.env.RAZORPAY_WEBHOOK_SECRET) {
-    throw new Error('Razorpay keys and webhook secret are not configured.');
+  if (!keyId || !keySecret) {
+    throw new Error('Razorpay keys are not configured.');
   }
   return { keyId, client: new Razorpay({ key_id: keyId, key_secret: keySecret }) };
 }
@@ -70,11 +73,16 @@ export async function POST(request: Request) {
     razorpay = getRazorpay();
   } catch {
     return NextResponse.json({
-      error: 'Checkout setup is incomplete. Configure Supabase, Razorpay keys, and the payment webhook secret.',
+      error: 'Checkout setup is incomplete. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to the server environment.',
     }, { status: 503 });
   }
 
-  const { items, customer, expectedSubtotalPaise } = parsed.data;
+  const { items, customer, expectedSubtotalPaise, saveAddress } = parsed.data;
+  let userId: string | null = null;
+  try {
+    const session = await createClient();
+    userId = (await session.auth.getUser()).data.user?.id ?? null;
+  } catch { userId = null; }
 
   try {
     const supabase = createAdminClient();
@@ -104,7 +112,9 @@ export async function POST(request: Request) {
     );
     matchingRules.sort((left, right) => specificity(right) - specificity(left));
     if (matchingRules.length === 0) {
-      return NextResponse.json({ error: 'Delivery is not configured for this PIN code. Please contact the store before placing an order.' }, { status: 400 });
+      return NextResponse.json({ error: (shippingRules ?? []).length === 0
+        ? 'Delivery charges have not been set up yet. The store owner can add them in Dashboard → Delivery.'
+        : 'Sorry, we do not deliver to this PIN code yet. Please contact the store.' }, { status: 400 });
     }
     if (matchingRules.length > 1 && specificity(matchingRules[0]) === specificity(matchingRules[1])) {
       return NextResponse.json({ error: 'The delivery rules for this address need an owner review before checkout.' }, { status: 503 });
@@ -143,6 +153,7 @@ export async function POST(request: Request) {
 
     const { data: order, error: orderError } = await supabase.from('orders').insert({
       order_number: orderNumber,
+      user_id: userId,
       status: 'pending',
       payment_status: 'unpaid',
       payment_method: 'razorpay',
@@ -155,6 +166,7 @@ export async function POST(request: Request) {
         email: customer.email,
         phone: customer.phone,
         line1: customer.line1,
+        line2: customer.line2,
         city: customer.city,
         state: customer.state,
         pincode: customer.pincode,
@@ -190,6 +202,16 @@ export async function POST(request: Request) {
       const { error: cleanupError } = await supabase.from('orders').delete().eq('id', order.id);
       if (cleanupError) console.error('Could not remove the order with no payment record.', cleanupError);
       throw new Error('Could not prepare the payment. Please try again.');
+    }
+
+    if (userId && saveAddress) {
+      const { count } = await supabase.from('addresses').select('id', { count: 'exact', head: true }).eq('user_id', userId);
+      const { error: addressError } = await supabase.from('addresses').insert({
+        user_id: userId, recipient_name: customer.name, phone: customer.phone, line1: customer.line1,
+        line2: customer.line2 || null, city: customer.city, state: customer.state, pincode: customer.pincode,
+        ...(count === 0 ? { is_default: true } : {}),
+      });
+      if (addressError) console.error('Could not save the checkout address.', addressError);
     }
 
     return NextResponse.json({

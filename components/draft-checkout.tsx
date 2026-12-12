@@ -1,12 +1,15 @@
 'use client';
+/* eslint-disable @next/next/no-img-element */
 
 import Link from 'next/link';
 import { useMemo, useState, type FormEvent } from 'react';
 import { z } from 'zod';
+import { Check, ChevronLeft, Lock, MapPin, PartyPopper, Plus, ShieldCheck, UserRound } from 'lucide-react';
 import { useCart } from '@/components/cart-provider';
-import type { Product } from '@/lib/products';
-
-const money = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+import { INDIAN_STATES } from '@/components/address-form';
+import { moneyPaise, type Product } from '@/lib/products';
+import type { Viewer } from '@/lib/auth';
+import type { SavedAddress } from '@/lib/account';
 
 const preparedOrderSchema = z.object({
   keyId: z.string(),
@@ -16,46 +19,26 @@ const preparedOrderSchema = z.object({
   subtotalPaise: z.number().int(),
   amountPaise: z.number().int(),
   shippingPaise: z.number().int(),
-  items: z.array(z.object({
-    id: z.string(),
-    name: z.string(),
-    unitPricePaise: z.number().int(),
-    quantity: z.number().int(),
-  })),
+  items: z.array(z.object({ id: z.string(), name: z.string(), unitPricePaise: z.number().int(), quantity: z.number().int() })),
 });
-
-const verifiedPaymentSchema = z.object({
-  orderNumber: z.string(),
-  confirmed: z.literal(true),
-});
+const verifiedPaymentSchema = z.object({ orderNumber: z.string(), confirmed: z.literal(true) });
 
 type PreparedOrder = z.infer<typeof preparedOrderSchema>;
-type RazorpayPaymentResponse = {
-  razorpay_order_id: string;
-  razorpay_payment_id: string;
-  razorpay_signature: string;
-};
+type Customer = { name: string; email: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string };
+type RazorpayPaymentResponse = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
 type RazorpayOptions = {
-  key: string;
-  amount: number;
-  currency: 'INR';
-  name: string;
-  description: string;
-  order_id: string;
+  key: string; amount: number; currency: 'INR'; name: string; description: string; order_id: string; image?: string;
   prefill: { name: string; email: string; contact: string };
+  notes?: Record<string, string>;
   theme: { color: string };
   handler: (response: RazorpayPaymentResponse) => void;
   modal: { ondismiss: () => void };
 };
-
 declare global {
-  interface Window {
-    Razorpay?: new (options: RazorpayOptions) => { open: () => void };
-  }
+  interface Window { Razorpay?: new (options: RazorpayOptions) => { open: () => void; on: (event: string, cb: (r: { error?: { description?: string } }) => void) => void } }
 }
 
 let razorpayScriptPromise: Promise<void> | null = null;
-
 function loadRazorpayScript() {
   if (window.Razorpay) return Promise.resolve();
   if (!razorpayScriptPromise) {
@@ -64,63 +47,68 @@ function loadRazorpayScript() {
       script.src = 'https://checkout.razorpay.com/v1/checkout.js';
       script.async = true;
       script.onload = () => resolve();
-      script.onerror = () => {
-        razorpayScriptPromise = null;
-        reject(new Error('Could not load the secure payment window. Check your connection and try again.'));
-      };
+      script.onerror = () => { razorpayScriptPromise = null; reject(new Error('Could not load the secure payment window. Check your connection and try again.')); };
       document.body.appendChild(script);
     });
   }
   return razorpayScriptPromise;
 }
 
-export default function DraftCheckout({
-  catalog,
-  checkoutConfigured,
-}: {
-  catalog: Product[];
-  checkoutConfigured: boolean;
+const STEPS = ['Details', 'Review', 'Pay'];
+
+export default function DraftCheckout({ catalog, checkoutConfigured, viewer, addresses }: {
+  catalog: Product[]; checkoutConfigured: boolean; viewer: Viewer | null; addresses: SavedAddress[];
 }) {
-  const { items, clearCart, removeItem } = useCart();
+  const { items, clearCart, removeItem, hydrated } = useCart();
+  const defaultAddress = addresses.find((a) => a.isDefault) ?? addresses[0];
+  const [selectedAddressId, setSelectedAddressId] = useState<string>(defaultAddress?.id ?? 'new');
+  const [saveAddress, setSaveAddress] = useState(true);
   const [preparedOrder, setPreparedOrder] = useState<PreparedOrder | null>(null);
+  const [customer, setCustomer] = useState<Customer | null>(null);
   const [confirmedOrderNumber, setConfirmedOrderNumber] = useState('');
   const [unconfirmedPaymentOrder, setUnconfirmedPaymentOrder] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const catalogById = useMemo(() => new Map(catalog.map((product) => [product.id, product])), [catalog]);
+
+  const catalogById = useMemo(() => new Map(catalog.map((p) => [p.id, p])), [catalog]);
   const availableItems = items.flatMap((item) => {
     const product = catalogById.get(item.id);
     return product ? [{ ...item, product }] : [];
   });
   const unavailableItems = items.filter((item) => !catalogById.has(item.id));
   const subtotalPaise = availableItems.reduce((sum, item) => sum + Math.round(item.product.price * 100) * item.qty, 0);
+  const step = confirmedOrderNumber ? 3 : preparedOrder ? 1 : 0;
+
+  function readCustomer(form: HTMLFormElement): Customer {
+    const f = new FormData(form);
+    const saved = addresses.find((a) => a.id === selectedAddressId);
+    const email = String(f.get('email') ?? viewer?.email ?? '');
+    if (saved) {
+      return { name: saved.recipientName, email, phone: saved.phone, line1: saved.line1, line2: [saved.line2, saved.landmark].filter(Boolean).join(', '), city: saved.city, state: saved.state, pincode: saved.pincode };
+    }
+    return {
+      name: String(f.get('name') ?? ''), email, phone: String(f.get('phone') ?? ''), line1: String(f.get('line1') ?? ''),
+      line2: String(f.get('line2') ?? ''), city: String(f.get('city') ?? ''), state: String(f.get('state') ?? ''), pincode: String(f.get('pincode') ?? ''),
+    };
+  }
 
   async function reviewOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!checkoutConfigured || busy || unconfirmedPaymentOrder || availableItems.length === 0 || unavailableItems.length > 0) return;
+    const details = readCustomer(event.currentTarget);
     setBusy(true);
     setError('');
     setPreparedOrder(null);
-    const data = new FormData(event.currentTarget);
-    const payload = {
-      items: availableItems.map((item) => ({ id: item.id, quantity: item.qty })),
-      expectedSubtotalPaise: subtotalPaise,
-      customer: {
-        name: data.get('name'),
-        email: data.get('email'),
-        phone: data.get('phone'),
-        line1: data.get('line1'),
-        city: data.get('city'),
-        state: data.get('state'),
-        pincode: data.get('pincode'),
-      },
-    };
-
     try {
       const response = await fetch('/api/checkout/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          items: availableItems.map((item) => ({ id: item.id, quantity: item.qty })),
+          expectedSubtotalPaise: subtotalPaise,
+          customer: details,
+          saveAddress: Boolean(viewer) && selectedAddressId === 'new' && saveAddress,
+        }),
       });
       const result = await response.json() as unknown;
       if (!response.ok) {
@@ -129,7 +117,9 @@ export default function DraftCheckout({
       }
       const parsed = preparedOrderSchema.safeParse(result);
       if (!parsed.success) throw new Error('The store returned an invalid order summary. Please try again.');
+      setCustomer(details);
       setPreparedOrder(parsed.data);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (reviewError) {
       setError(reviewError instanceof Error ? reviewError.message : 'Could not prepare your order.');
     } finally {
@@ -138,43 +128,31 @@ export default function DraftCheckout({
   }
 
   async function startPayment() {
-    if (!preparedOrder || busy || unconfirmedPaymentOrder) return;
+    if (!preparedOrder || !customer || busy || unconfirmedPaymentOrder) return;
     setBusy(true);
     setError('');
     try {
       await loadRazorpayScript();
       if (!window.Razorpay) throw new Error('The secure payment window did not load. Please try again.');
-      const customerForm = document.querySelector<HTMLFormElement>('#checkout-details');
-      if (!customerForm) throw new Error('Your contact details are missing. Review checkout again.');
-      const data = new FormData(customerForm);
-      const customer = {
-        name: String(data.get('name') ?? ''),
-        email: String(data.get('email') ?? ''),
-        contact: String(data.get('phone') ?? ''),
-      };
-
       let paymentResponseReceived = false;
+      const order = preparedOrder;
       const securePayment = new window.Razorpay({
-        key: preparedOrder.keyId,
-        amount: preparedOrder.amountPaise,
+        key: order.keyId,
+        amount: order.amountPaise,
         currency: 'INR',
-        name: 'ZAIRA Modesty',
-        description: `${preparedOrder.items.length} item order`,
-        order_id: preparedOrder.providerOrderId,
-        prefill: customer,
-        theme: { color: '#765746' },
+        name: 'Zaira Modesty',
+        description: `Order ${order.orderNumber}`,
+        order_id: order.providerOrderId,
+        prefill: { name: customer.name, email: customer.email, contact: customer.phone },
+        notes: { order_number: order.orderNumber },
+        theme: { color: '#A65F4B' },
         handler: async (result) => {
           paymentResponseReceived = true;
           try {
             const response = await fetch('/api/checkout/verify', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                orderId: preparedOrder.orderId,
-                providerOrderId: result.razorpay_order_id,
-                paymentId: result.razorpay_payment_id,
-                signature: result.razorpay_signature,
-              }),
+              body: JSON.stringify({ orderId: order.orderId, providerOrderId: result.razorpay_order_id, paymentId: result.razorpay_payment_id, signature: result.razorpay_signature }),
             });
             const verification = await response.json() as unknown;
             if (!response.ok) {
@@ -186,15 +164,19 @@ export default function DraftCheckout({
             setConfirmedOrderNumber(verified.data.orderNumber);
             clearCart();
             setPreparedOrder(null);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
           } catch (verificationError) {
             const detail = verificationError instanceof Error ? verificationError.message : 'verification is still pending';
-            setUnconfirmedPaymentOrder(preparedOrder.orderNumber);
-            setError(`Payment was submitted, but we could not confirm it yet (${detail}). Do not pay again. Contact the store with order ${preparedOrder.orderNumber}.`);
+            setUnconfirmedPaymentOrder(order.orderNumber);
+            setError(`Payment was submitted, but we could not confirm it yet (${detail}). Please do not pay again — contact the store with order ${order.orderNumber}.`);
           } finally {
             setBusy(false);
           }
         },
         modal: { ondismiss: () => { if (!paymentResponseReceived) setBusy(false); } },
+      });
+      securePayment.on('payment.failed', (response) => {
+        setError(response.error?.description ? `Payment failed: ${response.error.description}. You can try again.` : 'Payment failed. You can try again.');
       });
       securePayment.open();
     } catch (paymentError) {
@@ -205,113 +187,186 @@ export default function DraftCheckout({
 
   if (confirmedOrderNumber) {
     return (
-      <main className="min-h-screen bg-[#fbf8f3] px-5 py-16 text-[#342a24]">
-        <section className="mx-auto max-w-xl border border-[#e8dfd4] bg-white p-7 text-center sm:p-10">
-          <p className="section-kicker">Payment verified</p>
-          <h1 className="mt-3 font-serif text-4xl">Your order is confirmed.</h1>
-          <p className="mt-4 text-sm leading-6 text-[#786c62]">We have received your payment and recorded your order. The store will contact you about delivery if needed.</p>
-          <p className="mt-6 border-y border-[#eee8e2] py-4 text-xs">Order number <strong className="block pt-1 text-base">{confirmedOrderNumber}</strong></p>
-          <Link href="/" className="button-primary mt-7 inline-flex">Continue shopping</Link>
+      <main className="container-x flex min-h-[70vh] items-center justify-center py-16">
+        <section className="w-full max-w-lg animate-scale-in rounded-[32px] border border-line bg-white p-8 text-center shadow-soft sm:p-12">
+          <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-sage/15 text-sage"><PartyPopper size={34} strokeWidth={1.4} /></span>
+          <p className="eyebrow mt-6">Payment verified</p>
+          <h1 className="h-display mt-3 text-[44px]">Thank you{customer?.name ? `, ${customer.name.split(' ')[0]}` : ''}!</h1>
+          <p className="mt-4 text-[15px] leading-7 text-muted">Your order is confirmed. We&apos;ll pack it with care and keep you posted{customer?.email ? ` at ${customer.email}` : ''}.</p>
+          <div className="mt-6 rounded-2xl bg-cream/70 p-4"><p className="text-[12px] uppercase tracking-[.16em] text-muted">Order number</p><p className="mt-1 font-serif text-[26px]">{confirmedOrderNumber}</p></div>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            {viewer && <Link href="/account#orders" className="btn-primary">View my orders</Link>}
+            <Link href="/collections" className="btn-outline">Continue shopping</Link>
+          </div>
         </section>
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-[#fbf8f3] text-[#342a24]">
-      <header className="border-b border-[#e8dfd4] px-5 py-5 sm:px-8">
-        <div className="mx-auto flex max-w-[1080px] items-center justify-between">
-          <Link href="/" className="font-serif text-xl tracking-[.16em]">ZAIRA <span className="text-[9px] uppercase tracking-[.3em]">Modesty</span></Link>
-          <span className="text-[9px] uppercase tracking-[.16em] text-[#8b8179]">Secure checkout</span>
-        </div>
-      </header>
+    <main className="container-x py-10">
+      <Link href="/collections" className="inline-flex items-center gap-1 text-[13px] text-muted hover:text-ink"><ChevronLeft size={15} /> Continue shopping</Link>
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
+        <h1 className="h-display text-[48px] sm:text-[60px]">Checkout</h1>
+        <ol className="flex items-center gap-2 text-[13px]">
+          {STEPS.map((label, i) => (
+            <li key={label} className="flex items-center gap-2">
+              <span className={`flex h-7 w-7 items-center justify-center rounded-full text-[12px] transition ${i < step ? 'bg-sage text-white' : i === step ? 'bg-cocoa text-white' : 'bg-cream text-muted'}`}>{i < step ? <Check size={13} /> : i + 1}</span>
+              <span className={i === step ? 'text-ink' : 'text-muted'}>{label}</span>
+              {i < STEPS.length - 1 && <span className="mx-1 h-px w-6 bg-line" />}
+            </li>
+          ))}
+        </ol>
+      </div>
 
-      <div className="mx-auto max-w-[1080px] px-5 py-9 sm:px-8 md:py-14">
-        <Link href="/" className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[.13em] text-[#786c62]">← Continue shopping</Link>
-        <div className="mt-7 grid gap-8 lg:grid-cols-[1.2fr_.8fr] lg:gap-12">
-          <section>
-            <p className="section-kicker">Your details</p>
-            <h1 className="mt-2 font-serif text-4xl">Checkout</h1>
-            {!checkoutConfigured && (
-              <div role="status" className="mt-5 border border-[#e5cdbb] bg-[#f7efe7] p-4 text-xs leading-5 text-[#6d5747]">
-                Checkout is not active yet. The store owner must configure Supabase, Razorpay test keys, a signed payment webhook, and delivery rules before taking orders.
-              </div>
-            )}
-            {items.length === 0 ? (
-              <div className="mt-6 border border-[#e8e2dc] bg-white p-6 text-sm text-[#786c62]">
-                Your bag is empty. <Link href="/collections" className="underline underline-offset-4">Browse published items</Link>.
-              </div>
-            ) : (
-              <>
-                {unavailableItems.length > 0 && (
-                  <div role="alert" className="mt-5 border border-[#e5cdbb] bg-[#fff7f2] p-4 text-xs leading-5 text-[#6d5747]">
-                    Some bag items are no longer published. Remove them before continuing.
-                    <ul className="mt-2 space-y-1">
-                      {unavailableItems.map((item) => (
-                        <li key={item.id} className="flex items-center justify-between gap-3">
-                          <span>{item.product.name}</span>
-                          <button type="button" onClick={() => removeItem(item.id)} className="underline underline-offset-4">Remove</button>
-                        </li>
-                      ))}
-                    </ul>
+      {!checkoutConfigured && (
+        <div role="status" className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-[13.5px] leading-6 text-amber-900">
+          Checkout is not live yet. The store needs Razorpay keys (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET) and the Supabase service-role key on the server.
+        </div>
+      )}
+
+      <div className="mt-8 grid gap-8 lg:grid-cols-[1.25fr_.75fr] lg:gap-12">
+        <section>
+          {hydrated && items.length === 0 ? (
+            <div className="card p-10 text-center">
+              <p className="font-serif text-[28px]">Your bag is empty</p>
+              <Link href="/collections" className="btn-primary mt-6">Browse the collection</Link>
+            </div>
+          ) : (
+            <>
+              {unavailableItems.length > 0 && (
+                <div role="alert" className="mb-5 rounded-2xl border border-clay/30 bg-clay/5 p-4 text-[13.5px] text-clay">
+                  Some items in your bag are no longer available:
+                  <ul className="mt-2 space-y-1">
+                    {unavailableItems.map((item) => (
+                      <li key={item.id} className="flex items-center justify-between gap-3"><span>{item.product.name}</span><button type="button" onClick={() => removeItem(item.id)} className="underline underline-offset-4">Remove</button></li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {preparedOrder && customer ? (
+                <div className="animate-fade-up space-y-5">
+                  <div className="card p-6">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <p className="eyebrow">Delivering to</p>
+                        <p className="mt-3 font-medium">{customer.name} · {customer.phone}</p>
+                        <p className="text-[14px] text-muted">{[customer.line1, customer.line2].filter(Boolean).join(', ')}, {customer.city}, {customer.state} {customer.pincode}</p>
+                        <p className="mt-1 text-[14px] text-muted">{customer.email}</p>
+                      </div>
+                      {!unconfirmedPaymentOrder && <button type="button" onClick={() => { setPreparedOrder(null); setError(''); }} className="btn-outline btn-sm">Change</button>}
+                    </div>
                   </div>
-                )}
-                <form id="checkout-details" className="mt-6 grid gap-4 sm:grid-cols-2" onSubmit={reviewOrder} onChange={() => { setPreparedOrder(null); setError(''); }}>
-                  <label className="text-[10px] uppercase tracking-[.12em] text-[#786d64] sm:col-span-2">Full name<input required name="name" autoComplete="name" maxLength={120} className="mt-2 block w-full border border-[#ded5cd] bg-white p-3 text-sm normal-case tracking-normal outline-none focus:border-[#9a6554]" /></label>
-                  <label className="text-[10px] uppercase tracking-[.12em] text-[#786d64]">Email address<input required type="email" name="email" autoComplete="email" maxLength={254} className="mt-2 block w-full border border-[#ded5cd] bg-white p-3 text-sm normal-case tracking-normal outline-none focus:border-[#9a6554]" /></label>
-                  <label className="text-[10px] uppercase tracking-[.12em] text-[#786d64]">Phone number<input required type="tel" name="phone" autoComplete="tel" inputMode="tel" pattern="[+]?[0-9]{10,15}" maxLength={16} className="mt-2 block w-full border border-[#ded5cd] bg-white p-3 text-sm normal-case tracking-normal outline-none focus:border-[#9a6554]" /></label>
-                  <label className="text-[10px] uppercase tracking-[.12em] text-[#786d64] sm:col-span-2">Street address<input required name="line1" autoComplete="street-address" maxLength={240} className="mt-2 block w-full border border-[#ded5cd] bg-white p-3 text-sm normal-case tracking-normal outline-none focus:border-[#9a6554]" /></label>
-                  <label className="text-[10px] uppercase tracking-[.12em] text-[#786d64]">City<input required name="city" autoComplete="address-level2" maxLength={100} className="mt-2 block w-full border border-[#ded5cd] bg-white p-3 text-sm normal-case tracking-normal outline-none focus:border-[#9a6554]" /></label>
-                  <label className="text-[10px] uppercase tracking-[.12em] text-[#786d64]">State<input required name="state" autoComplete="address-level1" maxLength={100} className="mt-2 block w-full border border-[#ded5cd] bg-white p-3 text-sm normal-case tracking-normal outline-none focus:border-[#9a6554]" /></label>
-                  <label className="text-[10px] uppercase tracking-[.12em] text-[#786d64] sm:col-span-2">PIN code<input required name="pincode" inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}" maxLength={6} className="mt-2 block w-full border border-[#ded5cd] bg-white p-3 text-sm normal-case tracking-normal outline-none focus:border-[#9a6554]" /></label>
-                  <button type="submit" disabled={!checkoutConfigured || busy || Boolean(preparedOrder) || Boolean(unconfirmedPaymentOrder) || availableItems.length === 0 || unavailableItems.length > 0} className="mt-2 bg-[#3a3028] px-5 py-4 text-[9px] uppercase tracking-[.17em] text-white disabled:opacity-50 sm:col-span-2">
-                    {busy ? 'Preparing secure checkout…' : preparedOrder ? 'Order reviewed below' : 'Review order and delivery fee'}
-                  </button>
-                </form>
-                {preparedOrder && (
-                  <section aria-label="Final order total" className="mt-5 border border-[#d9c7b8] bg-white p-5">
-                    <h2 className="font-serif text-2xl">Review your order</h2>
-                    <div className="mt-3 flex justify-between text-xs"><span>Items</span><span>{money(preparedOrder.subtotalPaise)}</span></div>
-                    <div className="mt-2 flex justify-between text-xs"><span>Delivery</span><span>{preparedOrder.shippingPaise === 0 ? 'Free' : money(preparedOrder.shippingPaise)}</span></div>
-                    <div className="mt-3 flex justify-between border-t border-[#eee8e2] pt-3 text-sm font-medium"><span>Total payable</span><span>{money(preparedOrder.amountPaise)}</span></div>
+                  <div className="card p-6">
+                    <p className="eyebrow">Order total</p>
+                    <dl className="mt-4 space-y-2 text-[14.5px]">
+                      <div className="flex justify-between"><dt className="text-muted">Items</dt><dd className="tabular-nums">{moneyPaise(preparedOrder.subtotalPaise)}</dd></div>
+                      <div className="flex justify-between"><dt className="text-muted">Delivery</dt><dd className="tabular-nums">{preparedOrder.shippingPaise === 0 ? <span className="text-sage">Free</span> : moneyPaise(preparedOrder.shippingPaise)}</dd></div>
+                      <div className="flex items-baseline justify-between border-t border-line pt-3"><dt>Total payable</dt><dd className="font-serif text-[32px] tabular-nums">{moneyPaise(preparedOrder.amountPaise)}</dd></div>
+                    </dl>
                     {!unconfirmedPaymentOrder && (
-                      <button type="button" onClick={startPayment} disabled={busy} className="mt-5 w-full bg-[#3a3028] px-5 py-4 text-[9px] uppercase tracking-[.17em] text-white disabled:opacity-50">
-                        {busy ? 'Opening secure payment…' : `Pay ${money(preparedOrder.amountPaise)} securely`}
+                      <button type="button" onClick={startPayment} disabled={busy} className="btn-primary mt-6 h-14 w-full text-[15px]">
+                        <Lock size={16} /> {busy ? 'Opening secure payment…' : `Pay ${moneyPaise(preparedOrder.amountPaise)}`}
                       </button>
                     )}
-                    <p className="mt-3 text-[10px] leading-5 text-[#8b8179]">Order {preparedOrder.orderNumber}. Your order is confirmed only after Razorpay reports a captured and verified payment.</p>
-                  </section>
-                )}
-                {error && <p role="alert" className="mt-4 border border-[#e5c4ba] bg-[#fff7f4] p-3 text-xs leading-5 text-[#8d3f32]">{error}</p>}
-              </>
-            )}
-          </section>
-
-          <aside className="h-fit border border-[#e8e2dc] bg-white p-5 sm:p-7">
-            <h2 className="font-serif text-2xl">Order summary</h2>
-            {items.length === 0 ? (
-              <p className="py-8 text-center text-sm text-[#786c62]">There are no items to check out.</p>
-            ) : (
-              <div className="mt-5 divide-y divide-[#eee8e2]">
-                {items.map((item) => {
-                  const product = catalogById.get(item.id);
-                  return (
-                    <div key={item.id} className="flex items-center gap-3 py-4">
-                      <img src={product?.image || item.product.image} alt="" className="h-16 w-12 object-cover" />
-                      <div className="min-w-0 flex-1">
-                        <p className="font-serif text-sm">{product?.name ?? item.product.name}</p>
-                        <p className="mt-1 text-[10px] text-[#786c62]">{product ? `Qty ${item.qty}` : 'No longer available'}</p>
-                      </div>
-                      <p className="text-xs">{product ? money(Math.round(product.price * 100) * item.qty) : '—'}</p>
+                    <p className="mt-4 flex items-center justify-center gap-2 text-[12.5px] text-muted"><ShieldCheck size={14} /> UPI, cards, net banking & wallets via Razorpay · Order {preparedOrder.orderNumber}</p>
+                  </div>
+                </div>
+              ) : (
+                <form id="checkout-details" onSubmit={reviewOrder} className="space-y-5">
+                  {!viewer && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-cream/70 p-4 text-[14px]">
+                      <span className="flex items-center gap-2 text-cocoa-soft"><UserRound size={16} /> Sign in to use saved addresses and track your order.</span>
+                      <Link href="/login?next=/checkout" className="btn-outline btn-sm">Sign in with Google</Link>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-            <div className="mt-5 flex justify-between border-t border-[#eee8e2] pt-5 text-sm"><span>Items subtotal</span><span>{money(subtotalPaise)}</span></div>
-            <p className="mt-2 text-[10px] leading-5 text-[#8b8179]">Delivery is calculated from the store’s active PIN-code rules and shown before payment.</p>
-          </aside>
-        </div>
+                  )}
+
+                  <div className="card p-6">
+                    <p className="eyebrow">Contact</p>
+                    <label className="label mt-4">Email for order updates
+                      <input required type="email" name="email" autoComplete="email" defaultValue={viewer?.email} maxLength={254} className="field" />
+                    </label>
+                  </div>
+
+                  <div className="card p-6">
+                    <p className="eyebrow">Delivery address</p>
+                    {addresses.length > 0 && (
+                      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                        {addresses.map((a) => (
+                          <label key={a.id} className={`cursor-pointer rounded-2xl border p-4 text-[13.5px] transition ${selectedAddressId === a.id ? 'border-cocoa bg-cream/50 ring-1 ring-cocoa' : 'border-line hover:border-taupe'}`}>
+                            <input type="radio" name="addressChoice" className="sr-only" checked={selectedAddressId === a.id} onChange={() => setSelectedAddressId(a.id)} />
+                            <span className="flex items-center gap-2 font-medium text-ink"><MapPin size={14} /> {a.label}{a.isDefault && <span className="text-[11px] font-normal text-clay">Default</span>}</span>
+                            <span className="mt-1 block text-cocoa-soft">{a.recipientName} · {a.phone}</span>
+                            <span className="block text-muted">{a.line1}, {a.city} {a.pincode}</span>
+                          </label>
+                        ))}
+                        <label className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed p-4 text-[13.5px] transition ${selectedAddressId === 'new' ? 'border-cocoa bg-cream/50 text-ink' : 'border-taupe text-muted hover:text-ink'}`}>
+                          <input type="radio" name="addressChoice" className="sr-only" checked={selectedAddressId === 'new'} onChange={() => setSelectedAddressId('new')} />
+                          <Plus size={15} /> New address
+                        </label>
+                      </div>
+                    )}
+                    {selectedAddressId === 'new' && (
+                      <div className="mt-5 grid animate-fade-in gap-4 sm:grid-cols-2">
+                        <label className="label sm:col-span-2">Full name<input required name="name" autoComplete="name" defaultValue={viewer?.name} maxLength={120} className="field" /></label>
+                        <label className="label sm:col-span-2">Phone<input required type="tel" name="phone" autoComplete="tel" inputMode="tel" pattern="[+]?[0-9]{10,15}" defaultValue={viewer?.phone} maxLength={16} placeholder="10-digit mobile number" className="field" /></label>
+                        <label className="label sm:col-span-2">House / flat, street<input required name="line1" autoComplete="address-line1" maxLength={240} className="field" /></label>
+                        <label className="label sm:col-span-2">Area, landmark <span className="text-muted">(optional)</span><input name="line2" autoComplete="address-line2" maxLength={240} className="field" /></label>
+                        <label className="label">City<input required name="city" autoComplete="address-level2" maxLength={100} className="field" /></label>
+                        <label className="label">PIN code<input required name="pincode" inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}" maxLength={6} className="field" /></label>
+                        <label className="label sm:col-span-2">State
+                          <select required name="state" defaultValue="" autoComplete="address-level1" className="field">
+                            <option value="" disabled>Select state</option>
+                            {INDIAN_STATES.map((s) => <option key={s}>{s}</option>)}
+                          </select>
+                        </label>
+                        {viewer && (
+                          <label className="flex items-center gap-2 text-[13.5px] text-cocoa-soft sm:col-span-2">
+                            <input type="checkbox" checked={saveAddress} onChange={(e) => setSaveAddress(e.target.checked)} className="h-4 w-4 accent-clay" /> Save this address to my profile
+                          </label>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <button type="submit" disabled={!checkoutConfigured || busy || Boolean(unconfirmedPaymentOrder) || availableItems.length === 0 || unavailableItems.length > 0} className="btn-primary h-14 w-full text-[15px]">
+                    {busy ? 'Checking delivery…' : 'Continue to review'}
+                  </button>
+                </form>
+              )}
+              {error && <p role="alert" className="mt-4 rounded-2xl border border-clay/30 bg-clay/5 p-4 text-[13.5px] leading-6 text-clay">{error}</p>}
+            </>
+          )}
+        </section>
+
+        <aside className="h-fit rounded-[28px] bg-white p-6 shadow-soft lg:sticky lg:top-24">
+          <h2 className="font-serif text-[26px]">Order summary</h2>
+          <ul className="mt-4 divide-y divide-line">
+            {items.map((item) => {
+              const product = catalogById.get(item.id);
+              return (
+                <li key={item.id} className="flex items-center gap-3 py-3">
+                  <span className="relative shrink-0">
+                    <img src={product?.image || item.product.image} alt="" className="h-16 w-12 rounded-lg object-cover" />
+                    <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-cocoa px-1 text-[11px] text-white">{item.qty}</span>
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-serif text-[17px]">{product?.name ?? item.product.name}</p>
+                    <p className="text-[12px] text-muted">{product ? product.category : 'No longer available'}</p>
+                  </div>
+                  <p className="text-[14px] tabular-nums">{product ? moneyPaise(Math.round(product.price * 100) * item.qty) : '—'}</p>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-4 space-y-2 border-t border-line pt-4 text-[14px]">
+            <div className="flex justify-between"><span className="text-muted">Subtotal</span><span className="tabular-nums">{moneyPaise(subtotalPaise)}</span></div>
+            <div className="flex justify-between"><span className="text-muted">Delivery</span><span>{preparedOrder ? (preparedOrder.shippingPaise ? moneyPaise(preparedOrder.shippingPaise) : 'Free') : 'Calculated next'}</span></div>
+            <div className="flex items-baseline justify-between pt-2"><span>Total</span><span className="font-serif text-[28px] tabular-nums">{moneyPaise(preparedOrder?.amountPaise ?? subtotalPaise)}</span></div>
+          </div>
+          <p className="mt-4 flex items-center gap-2 text-[12.5px] text-muted"><Lock size={13} /> Secure, encrypted payment by Razorpay</p>
+        </aside>
       </div>
     </main>
   );

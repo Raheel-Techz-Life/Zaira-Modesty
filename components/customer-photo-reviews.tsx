@@ -121,12 +121,12 @@ export default function CustomerPhotoReviews({
   }
 
   return (
-    <section id="customer-photo-reviews" className="scroll-mt-24 border-t border-[#e8dfd4] bg-[#f7f2eb] px-5 py-14 sm:px-8 md:py-20">
-      <div className="mx-auto max-w-[1180px]">
+    <section id="customer-photo-reviews" className="mt-20 scroll-mt-24 bg-cream/60 py-16 md:py-20">
+      <div className="container-x">
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div>
-            <p className="section-kicker">Seen in the community</p>
-            <h2 className="mt-2 font-serif text-3xl sm:text-4xl">Customer photo reviews</h2>
+            <p className="eyebrow">Seen on you</p>
+            <h2 className="h-section mt-3">Customer photo reviews</h2>
             <p className="mt-2 max-w-xl text-xs leading-5 text-[#786c62]">Real customer photos, shared with permission. Image reviews only—no written comments.</p>
           </div>
           {reviews.length > 0 && (
@@ -137,7 +137,7 @@ export default function CustomerPhotoReviews({
         {reviews.length > 0 ? (
           <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
             {reviews.map((review) => (
-              <figure key={review.id} className="group relative aspect-[.82] overflow-hidden bg-[#e8dfd4]">
+              <figure key={review.id} className="group relative aspect-[4/5] overflow-hidden rounded-[22px] bg-sand">
                 <img src={review.imageUrl} alt={`Customer photo review for ${productSlug.replace(/-/g, ' ')}`} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
                 <figcaption className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-[#211a16]/75 to-transparent px-3 pb-3 pt-8 text-white">
                   <span className="text-[9px] uppercase tracking-[.13em]">Photo review</span>
@@ -149,7 +149,7 @@ export default function CustomerPhotoReviews({
             ))}
           </div>
         ) : (
-          <div className="mt-7 border border-dashed border-[#d8cbbd] px-5 py-8 text-center">
+          <div className="mt-7 rounded-[24px] border border-dashed border-taupe/60 bg-white/50 px-5 py-10 text-center">
             <ImagePlus className="mx-auto text-[#a88b75]" size={22} strokeWidth={1.4} />
             <p className="mt-3 font-serif text-xl text-[#45382e]">No customer photos yet</p>
             <p className="mt-1 text-xs text-[#786c62]">{enabled ? 'Share a look you love and help others picture this piece.' : 'Customer photo reviews will show here when sign-in and image storage are configured.'}</p>
@@ -157,15 +157,15 @@ export default function CustomerPhotoReviews({
         )}
 
         {enabled && (
-          <div className="mt-7 border border-[#e5dbd2] bg-[#fbf8f3] p-5 sm:p-6">
-            <h3 className="font-serif text-xl">Share your look</h3>
+          <div className="mt-7 rounded-[24px] border border-line bg-white p-6 sm:p-8">
+            <h3 className="font-serif text-[26px]">Share your look</h3>
             <p className="mt-1 text-[10px] leading-5 text-[#786c62]">Choose one photo and a star rating. Your photo stays private until approved by the store.</p>
             {checkingAuth ? (
               <p className="mt-4 text-xs text-[#786c62]">Checking sign-in…</p>
             ) : hasSubmitted ? (
               <p role="status" className="mt-4 text-xs text-[#536b45]">{message || 'You have already shared a photo for this piece. It will appear after review.'}</p>
             ) : !userId ? (
-              <Link href={`/login?next=${encodeURIComponent(`/products/${productSlug}`)}`} className="button-primary mt-4">
+              <Link href={`/login?next=${encodeURIComponent(`/products/${productSlug}`)}`} className="btn-primary mt-4">
                 Sign in to share a photo
               </Link>
             ) : (
@@ -188,7 +188,7 @@ export default function CustomerPhotoReviews({
                     I have permission to share this photo publicly if the store approves it.
                   </label>
                 </div>
-                <button type="submit" disabled={busy} className="bg-[#3a3028] px-5 py-3.5 text-[9px] uppercase tracking-[.15em] text-white disabled:opacity-50">
+                <button type="submit" disabled={busy} className="btn-primary">
                   {busy ? 'Submitting…' : 'Submit photo'}
                 </button>
               </form>

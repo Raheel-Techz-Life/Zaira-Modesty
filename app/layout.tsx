@@ -1,10 +1,21 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
+import { Cormorant_Garamond, Jost } from 'next/font/google';
 import { CartProvider } from '@/components/cart-provider';
 import './globals.css';
+
+const serif = Cormorant_Garamond({ subsets: ['latin'], weight: ['400', '500', '600'], style: ['normal', 'italic'], variable: '--font-serif', display: 'swap' });
+const sans = Jost({ subsets: ['latin'], weight: ['300', '400', '500', '600'], variable: '--font-sans', display: 'swap' });
+
 export const metadata: Metadata = {
-  title: 'Zaira Modesty | Hijabs for Your Everyday',
-  description: 'Thoughtful hijabs, easy-to-love colours and comforting textures for every version of your day. Find your everyday hijab at Zaira Modesty.',
+  title: 'Zaira Modesty | Hijabs, Accessories & Gift Hampers',
+  description: 'Thoughtful hijabs, finishing accessories and gift hampers in easy-to-love colours and comforting fabrics.',
 };
+export const viewport: Viewport = { themeColor: '#FBF7F2' };
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" data-scroll-behavior="smooth"><body><CartProvider>{children}</CartProvider></body></html>;
+  return (
+    <html lang="en" className={`${serif.variable} ${sans.variable}`}>
+      <body><CartProvider>{children}</CartProvider></body>
+    </html>
+  );
 }

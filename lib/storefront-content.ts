@@ -77,3 +77,13 @@ export const defaultStorefrontContent: StorefrontContent = {
     faq: true,
   },
 };
+
+export async function getStorefrontContent(): Promise<StorefrontContent> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return defaultStorefrontContent;
+  const { createClient } = await import('./supabase/server');
+  const supabase = await createClient();
+  const { data, error } = await supabase.from('storefront_content').select('content').eq('id', 'homepage').maybeSingle();
+  if (error || !data) return defaultStorefrontContent;
+  const parsed = storefrontContentSchema.safeParse({ ...defaultStorefrontContent, ...(data.content as object) });
+  return parsed.success ? parsed.data : defaultStorefrontContent;
+}
