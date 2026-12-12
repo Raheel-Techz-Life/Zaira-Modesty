@@ -3,10 +3,10 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ChevronDown, Instagram, LayoutDashboard, LogOut, Menu, Package, Search, ShoppingBag, Sparkles, UserRound, X } from 'lucide-react';
+import { ChevronDown, Instagram, LayoutDashboard, Menu, Package, Search, ShoppingBag, Sparkles, UserRound, X } from 'lucide-react';
 import { useCart } from './cart-provider';
 import Avatar from './avatar';
-import { signOut } from '@/app/actions/auth';
+import SignOutButton from './sign-out-button';
 import type { Viewer } from '@/lib/auth';
 
 const NAV = [
@@ -145,9 +145,8 @@ export default function SiteHeader({ viewer, announcement, instagramUrl }: { vie
                       {viewer.isAdmin && (
                         <Link role="menuitem" href="/admin" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-clay hover:bg-cream"><LayoutDashboard size={16} /> Owner dashboard</Link>
                       )}
-                      <form action={signOut}>
-                        <button role="menuitem" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-muted hover:bg-cream hover:text-ink"><LogOut size={16} /> Sign out</button>
-                      </form>
+                      <SignOutButton className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-muted hover:bg-cream hover:text-ink" />
+                      
                     </div>
                   </div>
                 )}

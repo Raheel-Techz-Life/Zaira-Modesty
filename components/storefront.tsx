@@ -35,13 +35,6 @@ export default function Storefront({
 
   return (
     <main>
-      {isOwner && (
-        <div className="flex justify-center px-4 pt-3">
-          <Link href="/admin" className="inline-flex items-center gap-2 rounded-full bg-ink/90 px-4 py-2 text-[12.5px] text-ivory shadow-lift backdrop-blur transition hover:bg-clay">
-            <PencilLine size={14} /> You&apos;re the owner — edit products & homepage
-          </Link>
-        </div>
-      )}
 
       {/* HERO */}
       <section className="relative overflow-hidden">
@@ -248,6 +241,34 @@ export default function Storefront({
               )}
               <Link href="/collections" className="btn-primary mt-8">Find a piece that feels like you <ArrowRight size={16} /></Link>
             </Reveal>
+          </div>
+        </section>
+      )}
+
+      {/* TESTIMONIALS */}
+      {content.sections.testimonials && content.testimonials.length > 0 && (
+        <section id="testimonials" className="scroll-mt-24 bg-cream/60 py-14 md:py-24">
+          <div className="container-x">
+            <Reveal className="mx-auto max-w-xl text-center">
+              <p className="eyebrow">{content.testimonialsKicker}</p>
+              <h2 className="h-section mt-3">{content.testimonialsHeading}</h2>
+            </Reveal>
+            <div className="no-scrollbar -mx-5 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 sm:mx-0 sm:mt-12 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3">
+              {content.testimonials.map((t, i) => (
+                <Reveal key={`${t.name}-${i}`} delay={(i % 3) * 80} className="w-[82%] shrink-0 snap-center sm:w-auto">
+                  <figure className="flex h-full flex-col rounded-[24px] bg-white p-6 shadow-soft sm:p-7">
+                    <div className="flex gap-0.5 text-taupe" aria-label={`${t.rating} out of 5 stars`}>
+                      {Array.from({ length: 5 }, (_, n) => <Star key={n} size={15} fill={n < t.rating ? 'currentColor' : 'none'} />)}
+                    </div>
+                    <blockquote className="mt-4 flex-1 font-serif text-[20px] leading-snug text-ink sm:text-[22px]">&ldquo;{t.quote}&rdquo;</blockquote>
+                    <figcaption className="mt-5 flex items-center gap-3 border-t border-line pt-4">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-cocoa text-[14px] text-ivory">{t.name.charAt(0).toUpperCase()}</span>
+                      <span className="text-[13.5px]"><span className="block text-ink">{t.name}</span>{t.place && <span className="text-muted">{t.place}</span>}</span>
+                    </figcaption>
+                  </figure>
+                </Reveal>
+              ))}
+            </div>
           </div>
         </section>
       )}

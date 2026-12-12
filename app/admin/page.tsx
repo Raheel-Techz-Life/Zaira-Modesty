@@ -2,7 +2,8 @@ export const dynamic = 'force-dynamic';
 
 import { requireAdmin } from '@/lib/admin-auth';
 import { mapProductRow, PRODUCT_COLUMNS } from '@/lib/catalog';
-import { defaultStorefrontContent, storefrontContentSchema } from '@/lib/storefront-content';
+import { defaultStorefrontContent, mergeStorefrontContent } from '@/lib/storefront-content';
+import { getPendingMigrationSql, supabaseSqlEditorUrl } from '@/lib/setup-sql';
 import { REVIEW_IMAGE_BUCKET } from '@/lib/review-shared';
 import AdminDashboard, { type AdminOrder, type AdminProduct, type AdminReview, type ShippingRule } from './admin-dashboard';
 
@@ -13,7 +14,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const params = await searchParams;
   const tab = typeof params.tab === 'string' ? params.tab : 'overview';
 
-  const [productsRes, ordersRes, contentRes, reviewsRes, rulesRes, categoriesRes] = await Promise.all([
+  const [productsRes, ordersRes, contentRes, reviewsRes, rulesRes, categoriesRes, profileColumnsRes] = await Promise.all([
     supabase.from('products').select(`${PRODUCT_COLUMNS},active`).order('created_at', { ascending: false }),
     supabase.from('orders')
       .select('id,order_number,status,payment_status,total_paise,shipping_paise,created_at,tracking_url,address_snapshot,user_id,order_items(product_name,quantity,unit_price_paise)')
@@ -23,10 +24,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       .not('image_path', 'is', null).order('created_at', { ascending: false }).limit(30),
     supabase.from('shipping_rules').select('id,pincode,state,city,shipping_fee_paise,active').order('pincode', { ascending: true, nullsFirst: true }),
     supabase.from('categories').select('name').order('name'),
+    supabase.from('profiles').select('date_of_birth,gender').limit(1),
   ]);
 
   // Older schema fallback for products so the dashboard always opens.
-  let schemaOutdated = false;
+  let schemaOutdated = Boolean(profileColumnsRes.error);
   let productRows: unknown[] = productsRes.data ?? [];
   if (productsRes.error) {
     schemaOutdated = true;
@@ -50,10 +52,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   }));
 
   let content = defaultStorefrontContent;
-  if (contentRes.data) {
-    const parsed = storefrontContentSchema.safeParse({ ...defaultStorefrontContent, ...(contentRes.data.content as object) });
-    if (parsed.success) content = parsed.data;
-  }
+  if (contentRes.data) content = mergeStorefrontContent(contentRes.data.content);
 
   const reviews: AdminReview[] = [];
   for (const review of reviewsRes.data ?? []) {
@@ -70,7 +69,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   return (
     <AdminDashboard
+      migrationSql={schemaOutdated ? await getPendingMigrationSql() : ''}
+      sqlEditorUrl={supabaseSqlEditorUrl()}
       tab={tab}
+      openEdit={typeof params.edit === 'string' ? params.edit : undefined}
+      openNew={typeof params.new === 'string' ? params.new : undefined}
       viewer={viewer}
       products={products}
       orders={orders}

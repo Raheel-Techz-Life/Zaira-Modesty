@@ -33,7 +33,16 @@ export const storefrontContentSchema = z.object({
     (value) => !value || (value.startsWith('https://') && z.string().url().safeParse(value).success),
     'Use a valid HTTPS link.',
   ),
+  testimonialsKicker: z.string().trim().min(1).max(80),
+  testimonialsHeading: z.string().trim().min(1).max(120),
+  testimonials: z.array(z.object({
+    name: z.string().trim().min(1, 'Each testimonial needs a name.').max(60),
+    place: z.string().trim().max(60),
+    quote: z.string().trim().min(5, 'Each testimonial needs a quote.').max(400),
+    rating: z.number().int().min(1).max(5),
+  })).max(12, 'Up to 12 testimonials.'),
   sections: z.object({
+    testimonials: z.boolean(),
     collection: z.boolean(),
     style: z.boolean(),
     story: z.boolean(),
@@ -69,7 +78,12 @@ export const defaultStorefrontContent: StorefrontContent = {
   faqIntro: 'Still deciding? Here are a few notes to help you find your Zaira favourite.',
   footerTagline: 'Thoughtful hijabs for all your everyday moments. Wear what feels like you.',
   instagramUrl: 'https://www.instagram.com/zaira_modesty_/',
+  testimonialsKicker: 'Kind words',
+  testimonialsHeading: 'Loved by our customers.',
+  // Empty on purpose: only real customer words belong here. The section hides itself until one is added.
+  testimonials: [],
   sections: {
+    testimonials: true,
     collection: true,
     style: true,
     story: true,
@@ -78,12 +92,22 @@ export const defaultStorefrontContent: StorefrontContent = {
   },
 };
 
+/** Fills anything a saved homepage is missing (e.g. sections added after it was saved) from the defaults. */
+export function mergeStorefrontContent(stored: unknown): StorefrontContent {
+  const saved = (stored && typeof stored === 'object' ? stored : {}) as Partial<StorefrontContent>;
+  const parsed = storefrontContentSchema.safeParse({
+    ...defaultStorefrontContent,
+    ...saved,
+    sections: { ...defaultStorefrontContent.sections, ...(saved.sections ?? {}) },
+  });
+  return parsed.success ? parsed.data : defaultStorefrontContent;
+}
+
 export async function getStorefrontContent(): Promise<StorefrontContent> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return defaultStorefrontContent;
   const { createClient } = await import('./supabase/server');
   const supabase = await createClient();
   const { data, error } = await supabase.from('storefront_content').select('content').eq('id', 'homepage').maybeSingle();
   if (error || !data) return defaultStorefrontContent;
-  const parsed = storefrontContentSchema.safeParse({ ...defaultStorefrontContent, ...(data.content as object) });
-  return parsed.success ? parsed.data : defaultStorefrontContent;
+  return mergeStorefrontContent(data.content);
 }

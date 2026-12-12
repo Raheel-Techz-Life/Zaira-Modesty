@@ -4,10 +4,10 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { CakeSlice, Check, ChevronDown, LayoutDashboard, LogOut, Mail, MapPin, Package, PencilLine, Phone, Plus, Star, Trash2, Truck, UserRound } from 'lucide-react';
+import { CakeSlice, Check, ChevronDown, LayoutDashboard, Mail, MapPin, Package, PencilLine, Phone, Plus, Star, Trash2, Truck, UserRound } from 'lucide-react';
 import Avatar from '@/components/avatar';
 import AddressForm from '@/components/address-form';
-import { signOut } from '@/app/actions/auth';
+import SignOutButton from '@/components/sign-out-button';
 import { deleteAddress, setDefaultAddress, updateProfile } from './actions';
 import type { Viewer } from '@/lib/auth';
 import type { CustomerOrder, SavedAddress } from '@/lib/account';
@@ -119,7 +119,7 @@ export default function AccountView({ viewer, addresses, orders }: { viewer: Vie
           </div>
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             {viewer.isAdmin && <Link href="/admin" className="btn-light"><LayoutDashboard size={16} /> Owner dashboard</Link>}
-            <form action={signOut}><button className="btn border border-white/25 text-ivory hover:bg-white/10"><LogOut size={16} /> Sign out</button></form>
+            <SignOutButton className="btn border border-white/25 text-ivory hover:bg-white/10" />
           </div>
         </div>
         <dl className="relative mt-8 grid grid-cols-3 gap-4 border-t border-white/10 pt-6">

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useMemo, useState, type FormEvent } from 'react';
 import {
-  AlertTriangle, ArrowUpRight, Bot, CheckCircle2, Eye, EyeOff, Gift, Home, IndianRupee, LayoutDashboard, LogOut,
+  Check, AlertTriangle, ArrowUpRight, Bot, CheckCircle2, Eye, EyeOff, Gift, Home, IndianRupee, LayoutDashboard, LogOut,
   MapPin, Package, PackageCheck, Pencil, Plus, Search, ShoppingBag, Star, Trash2, Truck, XCircle,
 } from 'lucide-react';
 import Avatar from '@/components/avatar';
@@ -115,12 +115,14 @@ function Overview({ products, orders, rules, go, flags }: { products: AdminProdu
 }
 
 /* ---------------- Products ---------------- */
-function ProductsTab({ products, categories }: { products: AdminProduct[]; categories: string[] }) {
+function ProductsTab({ products, categories, openEdit, openNew }: { products: AdminProduct[]; categories: string[]; openEdit?: string; openNew?: string }) {
   const router = useRouter();
   const [kind, setKind] = useState<'all' | ProductKind>('all');
   const [query, setQuery] = useState('');
-  const [editing, setEditing] = useState<AdminProduct | 'new' | null>(null);
-  const [newKind, setNewKind] = useState<ProductKind>('hijab');
+  // Deep links from the shop: ?edit=<id> opens that product, ?new=hijab|accessory|hamper opens a blank one.
+  const startNew = PRODUCT_KINDS.find((k) => k.value === openNew)?.value;
+  const [editing, setEditing] = useState<AdminProduct | 'new' | null>(() => products.find((p) => p.id === openEdit || p.slug === openEdit) ?? (startNew ? 'new' : null));
+  const [newKind, setNewKind] = useState<ProductKind>(startNew ?? 'hijab');
   const { error, run } = useError();
   const visible = products.filter((p) => (kind === 'all' || p.kind === kind) && (!query || `${p.name} ${p.category} ${p.color}`.toLowerCase().includes(query.toLowerCase())));
 
@@ -193,8 +195,8 @@ function ProductsTab({ products, categories }: { products: AdminProduct[]; categ
           initialKind={editing === 'new' ? newKind : editing.kind}
           allProducts={products}
           categories={categories}
-          onClose={() => setEditing(null)}
-          onSaved={() => { setEditing(null); router.refresh(); }}
+          onClose={() => { setEditing(null); if (openEdit || openNew) router.replace('/admin?tab=products', { scroll: false }); }}
+          onSaved={() => { setEditing(null); if (openEdit || openNew) router.replace('/admin?tab=products', { scroll: false }); router.refresh(); }}
         />
       )}
     </div>
@@ -317,9 +319,36 @@ function DeliveryTab({ rules }: { rules: ShippingRule[] }) {
   );
 }
 
+/* ---------------- Database update ---------------- */
+function DatabaseUpdateBanner({ sql, editorUrl }: { sql: string; editorUrl: string }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try { await navigator.clipboard.writeText(sql); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { setCopied(false); }
+  }
+  return (
+    <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-[13.5px] leading-6 text-amber-900 sm:p-5">
+      <p className="flex gap-2 font-medium"><AlertTriangle size={18} className="mt-0.5 shrink-0" /> One-time database update needed</p>
+      <p className="mt-1 pl-[26px]">Until this is done, hampers, extra photos, stock, customer profiles and birthdays won&apos;t save.</p>
+      <ol className="mt-3 list-decimal space-y-1 pl-[44px]">
+        <li>Press <strong>Copy update</strong>.</li>
+        <li>Press <strong>Open Supabase SQL editor</strong>, paste, and press <strong>Run</strong>. It&apos;s safe to run more than once.</li>
+        <li>Come back and refresh this page — this box disappears.</li>
+      </ol>
+      <div className="mt-4 flex flex-wrap gap-2 pl-[26px]">
+        {sql ? (
+          <button type="button" onClick={copy} className="btn-primary btn-sm">{copied ? <><Check size={14} /> Copied</> : 'Copy update'}</button>
+        ) : (
+          <span className="text-[12.5px]">Copy the two newest files from <code>supabase/migrations</code> on GitHub.</span>
+        )}
+        <a href={editorUrl} target="_blank" rel="noreferrer" className="btn-outline btn-sm bg-white">Open Supabase SQL editor</a>
+      </div>
+    </div>
+  );
+}
+
 /* ---------------- Shell ---------------- */
 export default function AdminDashboard(props: {
-  tab: string; viewer: Viewer; products: AdminProduct[]; orders: AdminOrder[]; reviews: AdminReview[]; rules: ShippingRule[];
+  migrationSql: string; sqlEditorUrl: string; tab: string; openEdit?: string; openNew?: string; viewer: Viewer; products: AdminProduct[]; orders: AdminOrder[]; reviews: AdminReview[]; rules: ShippingRule[];
   content: StorefrontContent; categories: string[]; schemaOutdated: boolean; assistantConfigured: boolean;
   razorpayConfigured: boolean; webhookConfigured: boolean; serviceRoleConfigured: boolean;
 }) {
@@ -377,14 +406,10 @@ export default function AdminDashboard(props: {
         </header>
 
         <main className="px-5 py-6 sm:px-8 sm:py-8">
-          {props.schemaOutdated && (
-            <p className="mb-6 flex gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-[13.5px] leading-6 text-amber-900">
-              <AlertTriangle size={18} className="shrink-0" /> Your database is missing the latest columns. Run <code className="rounded bg-white px-1">supabase/migrations/20261212000000_accounts_hampers_delivery.sql</code> in the Supabase SQL editor to enable hampers, galleries, stock and customer profiles.
-            </p>
-          )}
+          {props.schemaOutdated && <DatabaseUpdateBanner sql={props.migrationSql} editorUrl={props.sqlEditorUrl} />}
           <div key={tab} className="animate-fade-in">
             {tab === 'overview' && <Overview products={props.products} orders={props.orders} rules={props.rules} go={go} flags={{ razorpay: props.razorpayConfigured, webhook: props.webhookConfigured, serviceRole: props.serviceRoleConfigured }} />}
-            {tab === 'products' && <ProductsTab products={props.products} categories={props.categories} />}
+            {tab === 'products' && <ProductsTab products={props.products} categories={props.categories} openEdit={props.openEdit} openNew={props.openNew} />}
             {tab === 'orders' && <OrdersTab orders={props.orders} />}
             {tab === 'delivery' && <DeliveryTab rules={props.rules} />}
             {tab === 'reviews' && (

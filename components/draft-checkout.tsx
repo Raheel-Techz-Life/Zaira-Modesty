@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import Link from 'next/link';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { z } from 'zod';
 import { Check, ChevronDown, ChevronLeft, Lock, MapPin, PartyPopper, Plus, ShieldCheck, UserRound } from 'lucide-react';
 import { useCart } from '@/components/cart-provider';
@@ -76,6 +76,18 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
     return product ? [{ ...item, product }] : [];
   });
   const unavailableItems = items.filter((item) => !catalogById.has(item.id));
+  // A reviewed order is priced by the server for exactly these items. If the bag changes afterwards,
+  // drop it so the customer re-reviews — they can never pay for a different bag than the one priced.
+  const bagSignature = items.map((item) => `${item.id}x${item.qty}`).sort().join(',');
+  const lastSignature = useRef(bagSignature);
+  useEffect(() => {
+    if (lastSignature.current === bagSignature) return;
+    lastSignature.current = bagSignature;
+    if (confirmedOrderNumber || unconfirmedPaymentOrder || busy) return;
+    if (!preparedOrder) return;
+    setPreparedOrder(null);
+    setError('Your bag changed, so we cleared the reviewed order. Please review again before paying.');
+  }, [bagSignature, preparedOrder, confirmedOrderNumber, unconfirmedPaymentOrder, busy]);
   const subtotalPaise = availableItems.reduce((sum, item) => sum + Math.round(item.product.price * 100) * item.qty, 0);
   const step = confirmedOrderNumber ? 3 : preparedOrder ? 1 : 0;
 
@@ -94,7 +106,15 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
 
   async function reviewOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!checkoutConfigured || busy || unconfirmedPaymentOrder || availableItems.length === 0 || unavailableItems.length > 0) return;
+    if (hydrated && availableItems.length === 0) {
+      setError('Your bag is empty. Add at least one item before checking out.');
+      return;
+    }
+    if (unavailableItems.length > 0) {
+      setError('Remove the unavailable items from your bag first.');
+      return;
+    }
+    if (!checkoutConfigured || busy || unconfirmedPaymentOrder || !hydrated) return;
     const details = readCustomer(event.currentTarget);
     setBusy(true);
     setError('');

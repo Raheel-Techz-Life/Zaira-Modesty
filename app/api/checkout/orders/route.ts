@@ -87,14 +87,25 @@ export async function POST(request: Request) {
   try {
     const supabase = createAdminClient();
     const productIds = items.map((item) => item.id);
-    const { data: products, error: productError } = await supabase
+    // Prices, availability and stock always come from the database, never from the browser.
+    let { data: products, error: productError } = await supabase
       .from('products')
-      .select('id,name,price_paise,active')
+      .select('id,name,price_paise,active,in_stock')
       .eq('active', true)
       .in('id', productIds);
+    if (productError) {
+      // Database not yet migrated (no in_stock column): treat everything active as in stock.
+      const legacy = await supabase.from('products').select('id,name,price_paise,active').eq('active', true).in('id', productIds);
+      products = (legacy.data ?? []).map((p) => ({ ...p, in_stock: true }));
+      productError = legacy.error;
+    }
     if (productError) throw new Error('Could not validate the current catalogue.');
     if (!products || products.length !== items.length) {
       return NextResponse.json({ error: 'One or more items are no longer available. Refresh your bag and try again.' }, { status: 409 });
+    }
+    const soldOut = products.filter((p) => p.in_stock === false);
+    if (soldOut.length) {
+      return NextResponse.json({ error: `Sorry, ${soldOut.map((p) => p.name).join(', ')} just sold out. Remove it from your bag to continue.` }, { status: 409 });
     }
 
     const { data: shippingRules, error: shippingError } = await supabase

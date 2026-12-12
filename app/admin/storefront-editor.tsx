@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { Save } from 'lucide-react';
+import { Plus, Save, Star, Trash2 } from 'lucide-react';
 import type { StorefrontContent } from '@/lib/storefront-content';
 import { saveStorefrontContent } from './actions/storefront';
 
-type TextKey = Exclude<keyof StorefrontContent, 'sections'>;
+type TextKey = Exclude<keyof StorefrontContent, 'sections' | 'testimonials'>;
+type Testimonial = StorefrontContent['testimonials'][number];
 type FieldGroup = {
   title: string;
   fields: Array<{ name: TextKey; label: string; multiline?: boolean }>;
@@ -59,6 +60,7 @@ const fieldGroups: FieldGroup[] = [
 ];
 
 const sectionNames = [
+  ['testimonials', 'Testimonials'],
   ['collection', 'Collections feature'],
   ['style', 'Styling notes'],
   ['story', 'Our story'],
@@ -100,6 +102,8 @@ export default function StorefrontEditor({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [testimonials, setTestimonials] = useState<Testimonial[]>(initialContent.testimonials);
+  const updateT = (i: number, patch: Partial<Testimonial>) => setTestimonials((list) => list.map((t, j) => (j === i ? { ...t, ...patch } : t)));
 
   async function submit(formData: FormData) {
     setBusy(true);
@@ -145,6 +149,40 @@ export default function StorefrontEditor({
             </fieldset>
           ))}
         </div>
+
+        <fieldset id="testimonials-editor" className="mt-6 scroll-mt-24 rounded-2xl border border-line p-4 sm:p-5">
+          <legend className="px-2 font-serif text-[22px] text-[#3d3027]">Testimonials</legend>
+          <p className="text-[13px] leading-6 text-muted">Real words from real customers — copy them from Instagram DMs, WhatsApp or reviews. The section stays hidden until you add one.</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <PageField name="testimonialsKicker" label="Section eyebrow" value={initialContent.testimonialsKicker} />
+            <PageField name="testimonialsHeading" label="Section heading" value={initialContent.testimonialsHeading} />
+          </div>
+          <input type="hidden" name="testimonials" value={JSON.stringify(testimonials)} />
+          <div className="mt-5 space-y-3">
+            {testimonials.map((t, i) => (
+              <div key={i} className="rounded-2xl bg-cream/60 p-4">
+                <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+                  <label className="label">Customer name<input value={t.name} onChange={(e) => updateT(i, { name: e.target.value })} placeholder="Ayesha K." className="field" required /></label>
+                  <label className="label">City (optional)<input value={t.place} onChange={(e) => updateT(i, { place: e.target.value })} placeholder="Bengaluru" className="field" /></label>
+                  <div className="label">Rating
+                    <div className="flex h-12 items-center gap-0.5">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <button key={n} type="button" aria-label={`${n} stars`} onClick={() => updateT(i, { rating: n })} className="p-1 text-taupe transition hover:scale-110">
+                          <Star size={20} fill={n <= t.rating ? 'currentColor' : 'none'} />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <label className="label mt-3">What they said<textarea value={t.quote} onChange={(e) => updateT(i, { quote: e.target.value })} rows={3} maxLength={400} placeholder="The chiffon is so soft and doesn't slip all day…" className="field" required /></label>
+                <button type="button" onClick={() => setTestimonials((list) => list.filter((_, j) => j !== i))} className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] text-clay hover:underline"><Trash2 size={13} /> Remove</button>
+              </div>
+            ))}
+          </div>
+          {testimonials.length < 12 && (
+            <button type="button" onClick={() => setTestimonials((list) => [...list, { name: '', place: '', quote: '', rating: 5 }])} className="btn-outline btn-sm mt-4"><Plus size={14} /> Add testimonial</button>
+          )}
+        </fieldset>
 
         <fieldset className="mt-6 rounded-2xl border border-line p-4 sm:p-5">
           <legend className="px-2 font-serif text-[22px] text-[#3d3027]">Visible homepage sections</legend>

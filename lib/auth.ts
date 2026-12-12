@@ -2,6 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { supabaseConfigured } from '@/lib/catalog';
 
@@ -66,10 +67,22 @@ async function loadProfile(supabase: Awaited<ReturnType<typeof createClient>>, u
 }
 
 /** The signed-in shopper or owner, or null. Cached per request. */
+const VERIFIED_USER_HEADER = 'x-zm-verified-user';
+
+/** The user the middleware already verified for this request (it strips any copy sent by the browser). */
+async function verifiedUserFromMiddleware(): Promise<User | null | undefined> {
+  const h = await headers();
+  // No header means either signed out (middleware ran) or middleware didn't run; tell them apart by the cookie.
+  const raw = h.get(VERIFIED_USER_HEADER);
+  if (!raw) return h.get('cookie')?.includes('-auth-token') ? undefined : null;
+  try { return JSON.parse(decodeURIComponent(raw)) as User; } catch { return undefined; }
+}
+
 export const getViewer = cache(async (): Promise<Viewer | null> => {
   if (!supabaseConfigured()) return null;
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  let user = await verifiedUserFromMiddleware();
+  if (user === undefined) ({ data: { user } } = await supabase.auth.getUser());
   if (!user) return null;
   return viewerFrom(user, await loadProfile(supabase, user.id));
 });

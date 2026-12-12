@@ -11,7 +11,10 @@ export async function saveStorefrontContent(formData: FormData) {
     story: formData.get('section.story') === 'on',
     care: formData.get('section.care') === 'on',
     faq: formData.get('section.faq') === 'on',
+    testimonials: formData.get('section.testimonials') === 'on',
   };
+  let testimonials: unknown = [];
+  try { testimonials = JSON.parse(String(formData.get('testimonials') ?? '[]')); } catch { throw new Error('Could not read the testimonials.'); }
   const parsed = storefrontContentSchema.safeParse({
     announcement: formData.get('announcement'),
     heroEyebrow: formData.get('heroEyebrow'),
@@ -37,6 +40,9 @@ export async function saveStorefrontContent(formData: FormData) {
     faqIntro: formData.get('faqIntro'),
     footerTagline: formData.get('footerTagline'),
     instagramUrl: formData.get('instagramUrl'),
+    testimonialsKicker: formData.get('testimonialsKicker'),
+    testimonialsHeading: formData.get('testimonialsHeading'),
+    testimonials,
     sections,
   });
 

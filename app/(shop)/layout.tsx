@@ -5,6 +5,7 @@ import SiteFooter from '@/components/site-footer';
 import CartDrawer from '@/components/cart-drawer';
 import Toaster from '@/components/toaster';
 import MobileTabBar from '@/components/mobile-tab-bar';
+import OwnerBar from '@/components/owner-bar';
 import { getViewer } from '@/lib/auth';
 import { getStorefrontContent } from '@/lib/storefront-content';
 
@@ -18,6 +19,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <CartDrawer />
       <Toaster />
       <MobileTabBar viewer={viewer} />
+      {viewer?.isAdmin && <OwnerBar />}
     </>
   );
 }

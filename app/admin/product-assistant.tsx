@@ -201,7 +201,7 @@ export default function ProductAssistant({ configured }: { configured: boolean }
       {expanded && <div className="border-t border-[#eee8e2] p-4 sm:p-6">
         {!configured ? (
           <p className="border border-[#e6d3c7] bg-[#fff7f2] p-4 text-xs leading-5 text-[#765746]">
-            To turn on the assistant, create an API key in Google AI Studio, add it as server-side <code>GEMINI_API_KEY</code> in <code>.env.local</code>, and restart the app. The key is never sent to the browser.
+            Optional. To turn on the assistant, create a free API key at aistudio.google.com → <strong>Get API key</strong>, then add it in Vercel → Settings → Environment Variables as <code>GEMINI_API_KEY</code> (type <strong>Secret</strong>) and redeploy. The key stays on the server and is never sent to the browser.
           </p>
         ) : (
           <>
