@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { Check, ChevronDown, LayoutDashboard, LogOut, Mail, MapPin, Package, PencilLine, Phone, Plus, Star, Trash2, Truck, UserRound } from 'lucide-react';
+import { CakeSlice, Check, ChevronDown, LayoutDashboard, LogOut, Mail, MapPin, Package, PencilLine, Phone, Plus, Star, Trash2, Truck, UserRound } from 'lucide-react';
 import Avatar from '@/components/avatar';
 import AddressForm from '@/components/address-form';
 import { signOut } from '@/app/actions/auth';
@@ -91,7 +91,7 @@ export default function AccountView({ viewer, addresses, orders }: { viewer: Vie
     setProfileBusy(true);
     setProfileMsg(null);
     try {
-      await updateProfile({ fullName: String(f.get('fullName') ?? ''), phone: String(f.get('phone') ?? '') });
+      await updateProfile({ fullName: String(f.get('fullName') ?? ''), phone: String(f.get('phone') ?? ''), birthday: String(f.get('birthday') ?? ''), gender: String(f.get('gender') ?? '') });
       setProfileMsg({ ok: true, text: 'Profile saved.' });
       setEditingProfile(false);
       router.refresh();
@@ -141,6 +141,10 @@ export default function AccountView({ viewer, addresses, orders }: { viewer: Vie
               <form onSubmit={saveProfile} className="mt-6 grid animate-fade-in gap-4">
                 <label className="label">Full name<input name="fullName" required defaultValue={viewer.name} className="field" /></label>
                 <label className="label">Phone number<input name="phone" type="tel" inputMode="tel" pattern="[+]?[0-9]{10,15}" defaultValue={viewer.phone} placeholder="10-digit mobile" className="field" /></label>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="label">Birthday<input name="birthday" type="date" defaultValue={viewer.birthday} max={new Date().toISOString().slice(0, 10)} className="field" /></label>
+                  <label className="label">Gender<select name="gender" defaultValue={viewer.gender} className="field"><option value="">Prefer not to say</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></label>
+                </div>
                 <label className="label">Email<input value={viewer.email} disabled className="field bg-cream/50 text-muted" /><span className="mt-1 block text-[12px] text-muted">Linked to your Google account.</span></label>
                 <div className="flex gap-2">
                   <button disabled={profileBusy} className="btn-primary">{profileBusy ? 'Saving…' : 'Save profile'}</button>
@@ -152,6 +156,8 @@ export default function AccountView({ viewer, addresses, orders }: { viewer: Vie
                 <div className="flex items-center gap-3"><UserRound size={17} className="text-muted" /><dd>{viewer.name}</dd></div>
                 <div className="flex items-center gap-3"><Mail size={17} className="text-muted" /><dd className="truncate">{viewer.email}</dd></div>
                 <div className="flex items-center gap-3"><Phone size={17} className="text-muted" /><dd>{viewer.phone || <button type="button" onClick={() => setEditingProfile(true)} className="text-clay underline underline-offset-4">Add phone number</button>}</dd></div>
+                <div className="flex items-center gap-3"><CakeSlice size={17} className="text-muted" /><dd>{viewer.birthday ? new Date(`${viewer.birthday}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : <button type="button" onClick={() => setEditingProfile(true)} className="text-clay underline underline-offset-4">Add birthday</button>}</dd></div>
+                {viewer.gender && <div className="flex items-center gap-3"><UserRound size={17} className="text-muted" /><dd className="capitalize">{viewer.gender}</dd></div>}
               </dl>
             )}
             {profileMsg && <p role="status" className={`mt-4 flex items-center gap-2 text-[13px] ${profileMsg.ok ? 'text-sage' : 'text-clay'}`}>{profileMsg.ok && <Check size={14} />}{profileMsg.text}</p>}

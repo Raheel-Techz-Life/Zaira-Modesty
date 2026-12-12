@@ -14,17 +14,24 @@ async function currentUser() {
 const profileSchema = z.object({
   fullName: z.string().trim().min(2, 'Enter your name.').max(120),
   phone: z.string().trim().regex(/^(\+?[0-9]{10,15})?$/, 'Enter a valid 10–15 digit phone number.'),
+  birthday: z.string().trim().regex(/^(\d{4}-\d{2}-\d{2})?$/, 'Enter a valid date.')
+    .refine((v) => !v || (new Date(v) < new Date() && new Date(v) > new Date('1900-01-01')), 'Enter a real birth date.'),
+  gender: z.enum(['', 'female', 'male', 'other']),
 });
 
-export async function updateProfile(input: { fullName: string; phone: string }) {
+export async function updateProfile(input: { fullName: string; phone: string; birthday: string; gender: string }) {
   const parsed = profileSchema.safeParse(input);
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Check your details.');
   const { supabase, user } = await currentUser();
   const { error } = await supabase.from('profiles')
-    .update({ full_name: parsed.data.fullName, phone: parsed.data.phone || null, updated_at: new Date().toISOString() })
+    .update({
+      full_name: parsed.data.fullName, phone: parsed.data.phone || null,
+      date_of_birth: parsed.data.birthday || null, gender: parsed.data.gender || null,
+      updated_at: new Date().toISOString(),
+    })
     .eq('id', user.id);
   if (error) throw new Error(/column|permission/i.test(error.message)
-    ? 'Profile editing needs the latest database migration (20261212000000). Ask the store owner to run it.'
+    ? 'Profile editing needs the latest database migrations (20261212000000 and 20261213000000). Ask the store owner to run them.'
     : error.message);
   revalidatePath('/', 'layout');
 }

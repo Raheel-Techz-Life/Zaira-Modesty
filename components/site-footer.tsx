@@ -52,7 +52,6 @@ export default function SiteFooter({ tagline, instagramUrl, viewer }: { tagline:
             ) : (
               <>
                 <li><Link className="hover:text-white" href="/login">Sign in</Link></li>
-                <li><Link className="hover:text-white" href="/login?mode=owner">Owner login</Link></li>
               </>
             )}
           </ul>

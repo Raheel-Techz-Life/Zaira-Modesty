@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   // Already signed in: never ask again — send them where they were going.
   if (viewer && !error) {
     if (mode === 'owner' && viewer.isAdmin) redirect(next || '/admin');
-    if (mode !== 'owner') redirect(next || '/account');
+    if (mode !== 'owner') redirect(next || (viewer.isAdmin ? '/admin' : '/account'));
   }
 
   return <LoginPanel initialMode={mode} next={next} error={error} configured={supabaseConfigured()} signedInAs={viewer?.email ?? ''} />;

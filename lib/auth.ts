@@ -11,6 +11,8 @@ export type Viewer = {
   name: string;
   avatarUrl: string;
   phone: string;
+  birthday: string;
+  gender: string;
   isAdmin: boolean;
 };
 
@@ -19,6 +21,8 @@ export type ProfileRow = {
   email?: string | null;
   phone?: string | null;
   avatar_url?: string | null;
+  date_of_birth?: string | null;
+  gender?: string | null;
   role: string;
 };
 
@@ -43,6 +47,8 @@ export function viewerFrom(user: User, profile: ProfileRow | null): Viewer {
     name: profile?.full_name || meta.full_name || meta.name || (user.email ?? '').split('@')[0] || 'Customer',
     avatarUrl: profile?.avatar_url || meta.avatar_url || meta.picture || '',
     phone: profile?.phone || user.phone || '',
+    birthday: profile?.date_of_birth ?? '',
+    gender: profile?.gender ?? '',
     // The database role is what RLS checks; the allowlist is the owner's server-side source of truth.
     isAdmin: profile?.role === 'admin' || isAllowlistedAdmin(user.email),
   };
@@ -50,8 +56,10 @@ export function viewerFrom(user: User, profile: ProfileRow | null): Viewer {
 
 async function loadProfile(supabase: Awaited<ReturnType<typeof createClient>>, userId: string): Promise<ProfileRow | null> {
   const { data, error } = await supabase.from('profiles')
-    .select('full_name,email,phone,avatar_url,role').eq('id', userId).maybeSingle();
+    .select('full_name,email,phone,avatar_url,date_of_birth,gender,role').eq('id', userId).maybeSingle();
   if (!error) return data;
+  const previous = await supabase.from('profiles').select('full_name,email,phone,avatar_url,role').eq('id', userId).maybeSingle();
+  if (!previous.error) return previous.data;
   // Older schema without the new profile columns.
   const legacy = await supabase.from('profiles').select('full_name,role').eq('id', userId).maybeSingle();
   return legacy.data ?? null;

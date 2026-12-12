@@ -1,10 +1,41 @@
 'use client';
 /* eslint-disable @next/next/no-img-element */
 
-import { useState } from 'react';
-import { LayoutDashboard, ShoppingBag, Sparkles } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Sparkles } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { signOut } from '@/app/actions/auth';
+import { completeGoogleSignIn, signOut } from '@/app/actions/auth';
+
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? '';
+
+type GoogleId = {
+  initialize: (config: Record<string, unknown>) => void;
+  renderButton: (el: HTMLElement, options: Record<string, unknown>) => void;
+  cancel: () => void;
+};
+declare global { interface Window { google?: { accounts: { id: GoogleId } } } }
+
+let gsiPromise: Promise<void> | null = null;
+function loadGoogleScript() {
+  if (window.google?.accounts?.id) return Promise.resolve();
+  gsiPromise ??= new Promise<void>((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => { gsiPromise = null; reject(new Error('Google sign-in could not load.')); };
+    document.head.appendChild(script);
+  });
+  return gsiPromise;
+}
+
+async function makeNonce() {
+  const raw = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+  const hashed = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  return { raw, hashed };
+}
 
 const ERRORS: Record<string, string> = {
   oauth: 'Google sign-in could not be completed. Please try again.',
@@ -26,9 +57,65 @@ function GoogleIcon() {
 export default function LoginPanel({ initialMode, next, error, configured, signedInAs }: {
   initialMode: 'customer' | 'owner'; next: string; error: string; configured: boolean; signedInAs: string;
 }) {
-  const [mode, setMode] = useState(initialMode);
+  const mode = initialMode;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(ERRORS[error] ?? (configured ? '' : 'Sign-in is not configured yet. Add the Supabase URL and anon key, then enable Google in Supabase Auth.'));
+  const router = useRouter();
+  const buttonRef = useRef<HTMLDivElement>(null);
+  const [gsiReady, setGsiReady] = useState(false);
+  const [gsiFailed, setGsiFailed] = useState(false);
+  const useGsi = configured && Boolean(GOOGLE_CLIENT_ID) && !gsiFailed;
+
+  const handleCredential = useCallback(async (credential: string, rawNonce: string) => {
+    setBusy(true);
+    setMessage('');
+    try {
+      const supabase = createClient();
+      const { error: idError } = await supabase.auth.signInWithIdToken({ provider: 'google', token: credential, nonce: rawNonce });
+      if (idError) throw idError;
+      const result = await completeGoogleSignIn(mode, next);
+      if (result.error) await supabase.auth.signOut();
+      router.replace(result.destination);
+      router.refresh();
+    } catch (signInError) {
+      console.error(signInError);
+      setMessage(signInError instanceof Error ? `Google sign-in failed: ${signInError.message}` : ERRORS.oauth);
+      setBusy(false);
+    }
+  }, [mode, next, router]);
+
+  // Google's own button: the consent popup names this site, not supabase.co.
+  useEffect(() => {
+    if (!useGsi) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        await loadGoogleScript();
+        const { raw, hashed } = await makeNonce();
+        if (cancelled || !buttonRef.current || !window.google) return;
+        const gid = window.google.accounts.id;
+        gid.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          nonce: hashed,
+          ux_mode: 'popup',
+          use_fedcm_for_button: true,
+          callback: (response: { credential?: string }) => {
+            if (response.credential) void handleCredential(response.credential, raw);
+            else setMessage(ERRORS.oauth);
+          },
+        });
+        buttonRef.current.innerHTML = '';
+        gid.renderButton(buttonRef.current, {
+          type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'center',
+          width: Math.min(buttonRef.current.offsetWidth || 400, 400),
+        });
+        setGsiReady(true);
+      } catch {
+        if (!cancelled) setGsiFailed(true);
+      }
+    })();
+    return () => { cancelled = true; window.google?.accounts.id.cancel(); };
+  }, [useGsi, handleCredential]);
 
   async function signIn() {
     setBusy(true);
@@ -63,16 +150,10 @@ export default function LoginPanel({ initialMode, next, error, configured, signe
       </div>
 
       <div className="mx-auto w-full max-w-md">
-        <div className="grid grid-cols-2 rounded-full bg-cream p-1" role="tablist" aria-label="Sign in as">
-          {([['customer', 'Customer', ShoppingBag], ['owner', 'Store owner', LayoutDashboard]] as const).map(([value, label, Icon]) => (
-            <button key={value} role="tab" aria-selected={mode === value} type="button" onClick={() => { setMode(value); setMessage(''); }}
-              className={`flex items-center justify-center gap-2 rounded-full py-2.5 text-[13.5px] transition ${mode === value ? 'bg-white text-ink shadow-soft' : 'text-muted hover:text-ink'}`}>
-              <Icon size={15} /> {label}
-            </button>
-          ))}
-        </div>
+        {/* No role picker: everyone signs in the same way, and the server decides who the owner is
+            from ADMIN_EMAILS. Owner wording appears only when someone was sent here from /admin. */}
 
-        <div key={mode} className="mt-8 animate-fade-up sm:mt-10">
+        <div className="animate-fade-up">
           <p className="eyebrow">{owner ? 'Owner access' : 'Sign in or create an account'}</p>
           <h1 className="h-display mt-3 text-[40px] sm:text-[46px]">{owner ? 'Owner login' : 'Hello, lovely.'}</h1>
           <p className="mt-3 text-[15px] leading-7 text-muted">
@@ -81,11 +162,24 @@ export default function LoginPanel({ initialMode, next, error, configured, signe
               : 'One tap with Google. We will bring you right back to where you were — no passwords to remember.'}
           </p>
 
-          <button type="button" onClick={signIn} disabled={busy || !configured}
-            className="mt-8 flex h-14 w-full items-center justify-center gap-3 rounded-full border border-line bg-white text-[15px] text-ink shadow-sm transition hover:border-cocoa/40 hover:shadow-soft disabled:opacity-50">
-            {busy ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-line border-t-clay" /> : <GoogleIcon />}
-            {busy ? 'Connecting to Google…' : 'Continue with Google'}
-          </button>
+          {useGsi ? (
+            <div className="mt-8">
+              <div className={`relative flex min-h-[44px] justify-center ${busy ? 'pointer-events-none opacity-50' : ''}`}>
+                <div ref={buttonRef} className="flex w-full max-w-[400px] justify-center" />
+                {!gsiReady && <div className="absolute inset-0 mx-auto h-11 w-full max-w-[400px] animate-pulse rounded-full bg-cream" />}
+              </div>
+              {busy && <p className="mt-3 text-center text-[13px] text-muted">Signing you in…</p>}
+              <button type="button" onClick={signIn} disabled={busy} className="mx-auto mt-4 block text-[12.5px] text-muted underline underline-offset-4 hover:text-ink">
+                Button not working? Use the classic Google sign-in
+              </button>
+            </div>
+          ) : (
+            <button type="button" onClick={signIn} disabled={busy || !configured}
+              className="mt-8 flex h-14 w-full items-center justify-center gap-3 rounded-full border border-line bg-white text-[15px] text-ink shadow-sm transition hover:border-cocoa/40 hover:shadow-soft disabled:opacity-50">
+              {busy ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-line border-t-clay" /> : <GoogleIcon />}
+              {busy ? 'Connecting to Google…' : 'Continue with Google'}
+            </button>
+          )}
 
           {message && <p role="alert" className="mt-5 rounded-2xl border border-clay/25 bg-clay/5 p-4 text-[13.5px] leading-6 text-clay">{message}</p>}
 
@@ -98,7 +192,7 @@ export default function LoginPanel({ initialMode, next, error, configured, signe
 
           <p className="mt-8 text-[12.5px] leading-6 text-muted">
             {owner
-              ? 'Owner access is granted only to emails listed in the server’s ADMIN_EMAILS setting. Customers signing in here are sent back to the shop.'
+              ? 'Only the store owner’s Google account can open the dashboard.'
               : 'By continuing you agree to receive order updates by email. We never share your details.'}
           </p>
         </div>
