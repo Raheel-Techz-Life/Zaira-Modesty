@@ -38,6 +38,9 @@ export default function SiteFooter({ tagline, instagramUrl, viewer }: { tagline:
             <li><Link className="hover:text-white" href="/#care">Hijab care</Link></li>
             <li><Link className="hover:text-white" href="/#faq">FAQs</Link></li>
             <li><Link className="hover:text-white" href="/#story">Our story</Link></li>
+            <li><Link className="hover:text-white" href="/contact">Contact us</Link></li>
+            <li><Link className="hover:text-white" href="/policies/shipping">Shipping</Link></li>
+            <li><Link className="hover:text-white" href="/policies/refunds">Returns &amp; refunds</Link></li>
           </ul>
         </div>
         <div>
@@ -60,7 +63,12 @@ export default function SiteFooter({ tagline, instagramUrl, viewer }: { tagline:
       <div className="border-t border-white/10">
         <div className="container-x flex flex-col justify-between gap-2 py-6 text-[12px] text-ivory/45 sm:flex-row">
           <p>© {new Date().getFullYear()} Zaira Modesty. All rights reserved.</p>
-          <p>Made with care in India</p>
+          <p className="flex flex-wrap gap-x-4 gap-y-1">
+            <Link className="hover:text-white" href="/policies/terms">Terms</Link>
+            <Link className="hover:text-white" href="/policies/privacy">Privacy</Link>
+            <Link className="hover:text-white" href="/policies/refunds">Refunds</Link>
+            <Link className="hover:text-white" href="/contact">Contact</Link>
+          </p>
         </div>
       </div>
     </footer>

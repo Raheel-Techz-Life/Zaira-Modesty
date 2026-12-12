@@ -57,6 +57,7 @@ function Overview({ products, orders, rules, go, flags }: { products: AdminProdu
   const toShip = orders.filter((o) => o.status === 'confirmed' || o.status === 'packed');
   const live = products.filter((p) => p.active).length;
   const checklist = [
+    { done: flags.business, label: 'Business details for your policy pages', hint: 'Your legal name, support email and phone. Razorpay checks these pages before activating payments.', tab: 'homepage' },
     { done: flags.serviceRole, label: 'Supabase service-role key on the server', hint: 'Needed for checkout and automatic owner access.' },
     { done: flags.razorpay, label: 'Razorpay keys added', hint: 'Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET (start with Test Mode keys).' },
     { done: flags.webhook, label: 'Razorpay webhook secret', hint: 'Optional but recommended: confirms payments even if a customer closes the tab.' },
@@ -408,7 +409,7 @@ export default function AdminDashboard(props: {
         <main className="px-5 py-6 sm:px-8 sm:py-8">
           {props.schemaOutdated && <DatabaseUpdateBanner sql={props.migrationSql} editorUrl={props.sqlEditorUrl} />}
           <div key={tab} className="animate-fade-in">
-            {tab === 'overview' && <Overview products={props.products} orders={props.orders} rules={props.rules} go={go} flags={{ razorpay: props.razorpayConfigured, webhook: props.webhookConfigured, serviceRole: props.serviceRoleConfigured }} />}
+            {tab === 'overview' && <Overview products={props.products} orders={props.orders} rules={props.rules} go={go} flags={{ business: Boolean(props.content.legalName && props.content.contactEmail && props.content.contactPhone), razorpay: props.razorpayConfigured, webhook: props.webhookConfigured, serviceRole: props.serviceRoleConfigured }} />}
             {tab === 'products' && <ProductsTab products={props.products} categories={props.categories} openEdit={props.openEdit} openNew={props.openNew} />}
             {tab === 'orders' && <OrdersTab orders={props.orders} />}
             {tab === 'delivery' && <DeliveryTab rules={props.rules} />}

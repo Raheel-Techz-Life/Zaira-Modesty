@@ -5,7 +5,7 @@ import { Plus, Save, Star, Trash2 } from 'lucide-react';
 import type { StorefrontContent } from '@/lib/storefront-content';
 import { saveStorefrontContent } from './actions/storefront';
 
-type TextKey = Exclude<keyof StorefrontContent, 'sections' | 'testimonials'>;
+type TextKey = Exclude<keyof StorefrontContent, 'sections' | 'testimonials' | 'returnWindowDays'>;
 type Testimonial = StorefrontContent['testimonials'][number];
 type FieldGroup = {
   title: string;
@@ -149,6 +149,25 @@ export default function StorefrontEditor({
             </fieldset>
           ))}
         </div>
+
+        <fieldset id="business-details" className="mt-6 scroll-mt-24 rounded-2xl border border-clay/30 bg-clay/[.03] p-4 sm:p-5">
+          <legend className="px-2 font-serif text-[22px] text-[#3d3027]">Business details &amp; policies</legend>
+          <p className="text-[13px] leading-6 text-muted">
+            Shown on the Contact, Shipping, Returns, Terms and Privacy pages. <strong>Razorpay checks these pages before it activates payments</strong>, and the name must match the PAN used for the Razorpay account.
+          </p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <PageField name="legalName" label="Your full legal name (as on PAN)" value={initialContent.legalName} />
+            <PageField name="contactEmail" label="Customer support email" value={initialContent.contactEmail} />
+            <PageField name="contactPhone" label="Customer support phone / WhatsApp" value={initialContent.contactPhone} />
+            <label className="label">Returns window (days, 0 = only damaged items)
+              <input name="returnWindowDays" type="number" min={0} max={30} defaultValue={initialContent.returnWindowDays} className="field" />
+            </label>
+            <PageField name="dispatchTime" label="We dispatch within" value={initialContent.dispatchTime} />
+            <PageField name="deliveryTime" label="Delivery usually takes" value={initialContent.deliveryTime} />
+            <div className="sm:col-span-2"><PageField name="businessAddress" label="Business address (city, state, PIN is enough to start)" value={initialContent.businessAddress} multiline /></div>
+          </div>
+          <p className="mt-3 text-[12.5px] text-muted">See them live: <a className="underline" href="/contact" target="_blank">Contact</a> · <a className="underline" href="/policies/shipping" target="_blank">Shipping</a> · <a className="underline" href="/policies/refunds" target="_blank">Returns</a> · <a className="underline" href="/policies/terms" target="_blank">Terms</a> · <a className="underline" href="/policies/privacy" target="_blank">Privacy</a></p>
+        </fieldset>
 
         <fieldset id="testimonials-editor" className="mt-6 scroll-mt-24 rounded-2xl border border-line p-4 sm:p-5">
           <legend className="px-2 font-serif text-[22px] text-[#3d3027]">Testimonials</legend>

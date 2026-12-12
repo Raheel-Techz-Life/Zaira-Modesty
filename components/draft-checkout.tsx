@@ -311,6 +311,7 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
                       </button>
                     )}
                     <p className="mt-4 flex items-center justify-center gap-2 text-[12.5px] text-muted"><ShieldCheck size={14} /> UPI, cards, net banking & wallets via Razorpay · Order {preparedOrder.orderNumber}</p>
+                    <p className="mt-2 text-center text-[12px] leading-5 text-muted">By paying you agree to our <Link href="/policies/terms" className="underline">Terms</Link>, <Link href="/policies/refunds" className="underline">Returns &amp; refunds</Link> and <Link href="/policies/shipping" className="underline">Shipping</Link> policies.</p>
                   </div>
                 </div>
               ) : (

@@ -40,6 +40,13 @@ export async function saveStorefrontContent(formData: FormData) {
     faqIntro: formData.get('faqIntro'),
     footerTagline: formData.get('footerTagline'),
     instagramUrl: formData.get('instagramUrl'),
+    legalName: formData.get('legalName') ?? '',
+    contactEmail: formData.get('contactEmail') ?? '',
+    contactPhone: formData.get('contactPhone') ?? '',
+    businessAddress: formData.get('businessAddress') ?? '',
+    returnWindowDays: Number(formData.get('returnWindowDays') ?? 7),
+    dispatchTime: formData.get('dispatchTime'),
+    deliveryTime: formData.get('deliveryTime'),
     testimonialsKicker: formData.get('testimonialsKicker'),
     testimonialsHeading: formData.get('testimonialsHeading'),
     testimonials,
@@ -56,6 +63,5 @@ export async function saveStorefrontContent(formData: FormData) {
   }, { onConflict: 'id' });
   if (error) throw new Error(error.message);
 
-  revalidatePath('/');
-  revalidatePath('/admin');
+  revalidatePath('/', 'layout');
 }

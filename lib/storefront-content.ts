@@ -33,6 +33,14 @@ export const storefrontContentSchema = z.object({
     (value) => !value || (value.startsWith('https://') && z.string().url().safeParse(value).success),
     'Use a valid HTTPS link.',
   ),
+  // Business details used by the contact and policy pages (Razorpay checks these before activating payments).
+  legalName: z.string().trim().max(120),
+  contactEmail: z.string().trim().max(160).refine((v) => !v || z.string().email().safeParse(v).success, 'Enter a valid contact email.'),
+  contactPhone: z.string().trim().max(20).refine((v) => !v || /^\+?[0-9 ]{10,16}$/.test(v), 'Enter a valid contact phone number.'),
+  businessAddress: z.string().trim().max(400),
+  returnWindowDays: z.number().int().min(0).max(30),
+  dispatchTime: z.string().trim().min(1).max(60),
+  deliveryTime: z.string().trim().min(1).max(60),
   testimonialsKicker: z.string().trim().min(1).max(80),
   testimonialsHeading: z.string().trim().min(1).max(120),
   testimonials: z.array(z.object({
@@ -78,6 +86,13 @@ export const defaultStorefrontContent: StorefrontContent = {
   faqIntro: 'Still deciding? Here are a few notes to help you find your Zaira favourite.',
   footerTagline: 'Thoughtful hijabs for all your everyday moments. Wear what feels like you.',
   instagramUrl: 'https://www.instagram.com/zaira_modesty_/',
+  legalName: '',
+  contactEmail: '',
+  contactPhone: '',
+  businessAddress: '',
+  returnWindowDays: 7,
+  dispatchTime: '1–3 business days',
+  deliveryTime: '3–7 business days',
   testimonialsKicker: 'Kind words',
   testimonialsHeading: 'Loved by our customers.',
   // Empty on purpose: only real customer words belong here. The section hides itself until one is added.
