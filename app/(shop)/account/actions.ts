@@ -36,7 +36,7 @@ export async function updateProfile(input: { fullName: string; phone: string; bi
   revalidatePath('/', 'layout');
 }
 
-export const addressSchema = z.object({
+const addressSchema = z.object({
   id: z.string().uuid().optional(),
   label: z.string().trim().min(1).max(30).default('Home'),
   recipientName: z.string().trim().min(2, 'Enter the recipient name.').max(120),
