@@ -82,7 +82,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       content={content}
       categories={(categoriesRes.data ?? []).map((c) => c.name)}
       schemaOutdated={schemaOutdated}
-      assistantConfigured={Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY)}
+      assistantConfigured={Boolean(process.env.GEMINI_API_KEY?.trim())}
       razorpayConfigured={Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET)}
       webhookConfigured={Boolean(process.env.RAZORPAY_WEBHOOK_SECRET)}
       serviceRoleConfigured={Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY)}

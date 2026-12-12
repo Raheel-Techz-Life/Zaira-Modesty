@@ -37,7 +37,7 @@ The storefront intentionally has no seeded/sample products or demo administrator
 
 ## Free-tier chatbot API
 
-Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/api-keys), put it in the server-only `GEMINI_API_KEY` variable in `.env.local`, and restart the app. The default model is `gemini-3.5-flash-lite`; set `GEMINI_MODEL` if Google changes availability or you choose another model. The assistant uses Gemini when that key exists; an OpenAI key remains an optional fallback.
+Create a free Gemini API key in [Google AI Studio](https://aistudio.google.com/api-keys) and set it as the server-only `GEMINI_API_KEY` (Vercel → Environment Variables, type Secret; `.env.local` for local dev), then redeploy. The owner can send photos plus a sentence; Gemini reads the photos and prepares a new item or an edit, which the owner applies with one tap through the normal product server actions. The model defaults to `gemini-flash-latest` with automatic fallbacks; set `GEMINI_MODEL` to pin one.
 
 Google's free tier has model-specific quotas and rate limits, not unlimited usage. Google states that free-tier prompts and responses may be used to improve its products, so do not send customer or confidential information. The assistant sends chat and product text only; selected photos are uploaded to the catalogue after owner confirmation and are not sent to the model. OpenAI fallback usage may incur charges. Review the [current Gemini API pricing and tier terms](https://ai.google.dev/gemini-api/docs/pricing) before use.
 

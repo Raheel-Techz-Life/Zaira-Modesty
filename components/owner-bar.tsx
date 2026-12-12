@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
-import { Gift, LayoutDashboard, MessageSquareQuote, PencilLine, Plus, X } from 'lucide-react';
+import { Gift, LayoutDashboard, MessageSquareQuote, PencilLine, Plus, Sparkles, X } from 'lucide-react';
 
 /**
  * Floating owner toolbar, shown on every shop page to the store owner only.
@@ -16,7 +16,8 @@ export default function OwnerBar() {
 
   const links = [
     ...(slug ? [{ href: `/admin?tab=products&edit=${encodeURIComponent(slug)}`, label: 'Edit this product', icon: PencilLine, primary: true }] : []),
-    { href: '/admin?tab=products&new=hijab', label: 'Add hijab', icon: Plus, primary: !slug },
+    { href: '/admin?tab=assistant', label: 'Add with AI (photos + a line)', icon: Sparkles, primary: !slug },
+    { href: '/admin?tab=products&new=hijab', label: 'Add hijab', icon: Plus },
     { href: '/admin?tab=products&new=accessory', label: 'Add accessory', icon: Plus },
     { href: '/admin?tab=products&new=hamper', label: 'Make a hamper', icon: Gift },
     { href: '/admin?tab=homepage', label: 'Edit homepage & testimonials', icon: MessageSquareQuote },
