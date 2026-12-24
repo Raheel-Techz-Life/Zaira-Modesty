@@ -8,8 +8,9 @@ import { PRODUCT_KINDS, type Product, type ProductKind } from '@/lib/products';
 
 type Sort = 'new' | 'price-asc' | 'price-desc' | 'name';
 const HEADINGS: Record<string, { title: string; blurb: string }> = {
-  all: { title: 'The full collection', blurb: 'Hijabs, accessories and gift hampers — everything Zaira, in one place.' },
-  hijab: { title: 'Hijabs', blurb: 'Soft chiffons, fluid modals, gentle satins. Find the fabric that fits your day.' },
+  all: { title: 'The full collection', blurb: 'Abayas, matching hijabs, accessories and gift hampers — everything Zaira, in one place.' },
+  abaya: { title: 'Abayas', blurb: 'Everyday essentials, open and closed cuts, and occasion pieces — in lengths to fit you.' },
+  hijab: { title: 'Hijabs', blurb: 'Matching scarves and stoles to finish your abaya.' },
   accessory: { title: 'Accessories', blurb: 'Undercaps, magnets, pins — the little things that keep everything in place.' },
   hamper: { title: 'Gift hampers', blurb: 'Curated sets, wrapped with love and ready to give.' },
 };

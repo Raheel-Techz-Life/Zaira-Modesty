@@ -5,24 +5,25 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ivory: '#FBF7F2',
-        cream: '#F4ECE2',
-        sand: '#E8DCCD',
-        taupe: '#B59A84',
-        cocoa: { DEFAULT: '#3A2C24', soft: '#5A463A' },
-        ink: '#2B211B',
-        muted: '#7C6D62',
-        clay: { DEFAULT: '#A65F4B', soft: '#C98F7C' },
-        sage: '#7F8C74',
-        line: '#E6DBCF',
+        // "Onyx & champagne": bone paper, warm sand, near-black onyx and an antique-gold accent.
+        ivory: '#F7F4EE',
+        cream: '#EEE8DF',
+        sand: '#DDD3C4',
+        taupe: '#BCA987',
+        cocoa: { DEFAULT: '#17140F', soft: '#3B352E' },
+        ink: '#100E0B',
+        muted: '#756D63',
+        clay: { DEFAULT: '#94733F', soft: '#C9AE80' },
+        sage: '#5E6B57',
+        line: '#E3DBCF',
       },
       fontFamily: {
         serif: ['var(--font-serif)', 'Georgia', 'serif'],
         sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
-        soft: '0 10px 40px -12px rgba(58, 44, 36, .18)',
-        lift: '0 24px 60px -20px rgba(58, 44, 36, .30)',
+        soft: '0 10px 40px -12px rgba(23, 20, 15, .16)',
+        lift: '0 24px 60px -20px rgba(23, 20, 15, .30)',
       },
       keyframes: {
         'fade-up': { from: { opacity: '0', transform: 'translateY(16px)' }, to: { opacity: '1', transform: 'none' } },

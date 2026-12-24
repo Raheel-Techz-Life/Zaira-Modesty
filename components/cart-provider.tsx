@@ -2,14 +2,15 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
-import type { Product } from '@/lib/products';
+import { PRODUCT_KIND_VALUES, type Product } from '@/lib/products';
 
 const cartProductSchema = z.object({
   id: z.string().min(1),
   slug: z.string().min(1),
   name: z.string().min(1),
   category: z.string(),
-  kind: z.enum(['hijab', 'accessory', 'hamper']).default('hijab'),
+  kind: z.enum(PRODUCT_KIND_VALUES).catch('abaya'),
+  sizes: z.array(z.string()).default([]),
   price: z.number().finite().nonnegative(),
   description: z.string().default(''),
   color: z.string().default(''),
@@ -29,10 +30,13 @@ const cartProductSchema = z.object({
 const cartSchema = z.array(z.object({
   id: z.string().min(1),
   qty: z.number().int().min(1).max(10),
+  size: z.string().max(12).optional(),
   product: cartProductSchema,
 })).max(50);
 
-export type CartItem = { id: string; qty: number; product: Product };
+/** One bag line. `id` is the line key: the product id, plus the size when the product has sizes. */
+export type CartItem = { id: string; qty: number; size?: string; product: Product };
+export const cartLineId = (productId: string, size?: string) => (size ? `${productId}::${size}` : productId);
 export type Toast = { id: number; title: string; image?: string };
 
 type CartContextValue = {
@@ -40,7 +44,7 @@ type CartContextValue = {
   count: number;
   subtotal: number;
   hydrated: boolean;
-  addItem: (product: Product, qty?: number) => void;
+  addItem: (product: Product, qty?: number, size?: string) => void;
   removeItem: (id: string) => void;
   setQuantity: (id: string, quantity: number) => void;
   clearCart: () => void;
@@ -94,18 +98,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     toastTimer.current = setTimeout(() => setToast(null), 3200);
   }, []);
 
-  const addItem = useCallback((product: Product, qty = 1) => {
+  const addItem = useCallback((product: Product, qty = 1, size?: string) => {
+    const chosen = size && product.sizes.includes(size) ? size : undefined;
+    const lineId = cartLineId(product.id, chosen);
     setItems((current) => {
-      const existing = current.find((item) => item.id === product.id);
+      const existing = current.find((item) => item.id === lineId);
       if (existing) {
-        return current.map((item) => item.id === product.id
+        return current.map((item) => item.id === lineId
           ? { ...item, product, qty: Math.min(item.qty + qty, 10) }
           : item);
       }
       if (current.length >= 50) return current;
-      return [...current, { id: product.id, qty: Math.min(qty, 10), product }];
+      return [...current, { id: lineId, qty: Math.min(qty, 10), ...(chosen ? { size: chosen } : {}), product }];
     });
-    showToast(`${product.name} added to your bag`, product.image);
+    showToast(`${product.name}${chosen ? ` (size ${chosen})` : ''} added to your bag`, product.image);
   }, [showToast]);
 
   const removeItem = useCallback((id: string) => {

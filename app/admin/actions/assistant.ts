@@ -3,6 +3,7 @@
 import { safeAction } from '@/lib/action-result';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/admin-auth';
+import { PRODUCT_KIND_VALUES, normaliseSizes } from '@/lib/products';
 
 /*
  * Owner's AI product assistant (Google Gemini, free tier).
@@ -24,7 +25,8 @@ const historySchema = z.array(z.object({
 const proposalSchema = z.object({
   operation: z.enum(['create', 'update']),
   productId: z.string().nullable(),
-  kind: z.enum(['hijab', 'accessory', 'hamper']),
+  kind: z.enum(PRODUCT_KIND_VALUES),
+  sizes: z.array(z.string().max(12)).max(12),
   name: z.string().trim().min(2).max(120),
   price: z.number().positive().max(1000000),
   compareAt: z.number().positive().max(1000000).nullable(),
@@ -57,7 +59,8 @@ const GEMINI_RESPONSE_SCHEMA = {
       properties: {
         operation: { type: 'STRING', enum: ['create', 'update'] },
         productId: { type: 'STRING', nullable: true },
-        kind: { type: 'STRING', enum: ['hijab', 'accessory', 'hamper'] },
+        kind: { type: 'STRING', enum: [...PRODUCT_KIND_VALUES] },
+        sizes: { type: 'ARRAY', items: str },
         name: str, price: { type: 'NUMBER' }, compareAt: { type: 'NUMBER', nullable: true },
         category: str, description: str, color: str, pattern: str, fabric: str,
         wearInstructions: str, careInstructions: str,
@@ -66,7 +69,7 @@ const GEMINI_RESPONSE_SCHEMA = {
         bundleProductIds: { type: 'ARRAY', items: str },
         photoUse: { type: 'STRING', enum: ['none', 'main_and_gallery', 'replace_main', 'add_to_gallery'] },
       },
-      required: ['operation', 'productId', 'kind', 'name', 'price', 'compareAt', 'category', 'description', 'color', 'pattern',
+      required: ['operation', 'productId', 'kind', 'sizes', 'name', 'price', 'compareAt', 'category', 'description', 'color', 'pattern',
         'fabric', 'wearInstructions', 'careInstructions', 'tags', 'inStock', 'featured', 'publish', 'bundleProductIds', 'photoUse'],
     },
   },
@@ -85,7 +88,7 @@ export type AssistantResult = { reply: string; proposal: AssistantProposal | nul
 type CatalogueItem = {
   id: string; name: string; slug: string; kind: string; category: string; price: number; compareAt: number | null;
   color: string; pattern: string; fabric: string; description: string; wear: string; care: string; tags: string[];
-  live: boolean; inStock: boolean; featured: boolean; bundle: string[]; image: string; gallery: string[];
+  live: boolean; inStock: boolean; featured: boolean; bundle: string[]; image: string; gallery: string[]; sizes: string[];
 };
 
 function makeSlug(value: string) {
@@ -95,22 +98,25 @@ function makeSlug(value: string) {
 async function loadCatalogue(): Promise<CatalogueItem[]> {
   const { supabase } = await requireAdmin();
   const base = 'id,name,slug,description,price_paise,compare_at_paise,active,featured,color,pattern,fabric,wear_instructions,care_instructions,image_url,tags,categories(name)';
-  const full = await supabase.from('products').select(`${base},kind,in_stock,bundle_product_ids,gallery`)
-    .order('created_at', { ascending: false }).limit(80);
-  // Older database without the newer columns: fall back to the original ones.
-  const result = full.error ? await supabase.from('products').select(base).order('created_at', { ascending: false }).limit(80) : full;
+  // Newest columns first; an older database falls back to fewer columns.
+  let result: { data: unknown[] | null; error: { message: string } | null } = { data: null, error: null };
+  for (const columns of [`${base},kind,in_stock,bundle_product_ids,gallery,sizes`, `${base},kind,in_stock,bundle_product_ids,gallery`, base]) {
+    result = await supabase.from('products').select(columns).order('created_at', { ascending: false }).limit(80);
+    if (!result.error) break;
+  }
   const { data, error } = result as { data: unknown[] | null; error: { message: string } | null };
   if (error) throw new Error(`Could not load your products: ${error.message}`);
   return (data ?? []).map((raw) => {
     const p = raw as Record<string, unknown> & { categories?: { name: string } | { name: string }[] | null };
     const cat = Array.isArray(p.categories) ? p.categories[0] : p.categories;
     return {
-      id: String(p.id), name: String(p.name), slug: String(p.slug), kind: String(p.kind ?? 'hijab'), category: cat?.name ?? '',
+      id: String(p.id), name: String(p.name), slug: String(p.slug), kind: String(p.kind ?? 'abaya'), category: cat?.name ?? '',
       price: Number(p.price_paise) / 100, compareAt: p.compare_at_paise ? Number(p.compare_at_paise) / 100 : null,
       color: String(p.color ?? ''), pattern: String(p.pattern ?? ''), fabric: String(p.fabric ?? ''),
       description: String(p.description ?? ''), wear: String(p.wear_instructions ?? ''), care: String(p.care_instructions ?? ''),
       tags: (p.tags as string[]) ?? [], live: Boolean(p.active), inStock: p.in_stock !== false, featured: Boolean(p.featured),
       bundle: (p.bundle_product_ids as string[]) ?? [], image: String(p.image_url ?? ''), gallery: (p.gallery as string[]) ?? [],
+      sizes: normaliseSizes(p.sizes ?? []),
     };
   });
 }
@@ -120,16 +126,17 @@ function instructions(catalogue: CatalogueItem[], photoCount: number) {
     id: p.id, name: p.name, kind: p.kind, category: p.category, price: p.price, compareAt: p.compareAt, color: p.color,
     pattern: p.pattern, fabric: p.fabric, description: p.description.slice(0, 300), wearInstructions: p.wear.slice(0, 200),
     careInstructions: p.care.slice(0, 200), tags: p.tags, live: p.live, inStock: p.inStock, featured: p.featured,
-    bundleProductIds: p.bundle, hasPhoto: Boolean(p.image),
+    bundleProductIds: p.bundle, sizes: p.sizes, hasPhoto: Boolean(p.image),
   }));
-  return `You are the friendly product assistant in the owner dashboard of Zaira Modesty, an Indian modest-fashion store selling hijabs, accessories and gift hampers. The owner is busy: do as much as you can from what she gives you, and ask only for what is truly missing.
+  return `You are the friendly product assistant in the owner dashboard of Zaira Modesty, an Indian modest-fashion store selling abayas (its main product), matching hijabs and scarves, accessories and gift hampers. The owner is busy: do as much as you can from what she gives you, and ask only for what is truly missing.
 
 WHAT YOU DO
 - Prepare ONE proposed catalogue change at a time: create a new item, or update one existing item. You never apply anything yourself; the owner taps a button to apply your proposal. Never say a change is done.
 - Updates: match the item from the catalogue below by name/colour/description. If more than one could match, ask which (proposal null). For updates, copy every field you are not asked to change exactly from the catalogue item.
 - Selling price is REQUIRED for new items and must come from the owner. Never invent or guess prices or discounts. If missing, ask for it (proposal null), but still describe what you saw in the photos.
 - Photos (${photoCount} attached right now): look at them. You MAY fill colour, pattern, a warm 2–3 sentence description, styling tips (wearInstructions) and up to 8 lowercase tags from what is clearly visible. Do NOT guess the fabric from a photo — use the fabric only if the owner states it. If the fabric is known, you may write standard gentle care advice for it (careInstructions); otherwise leave care empty.
-- kind: "hijab" for hijabs/scarves/stoles; "accessory" for pins, magnets, underscarves, caps, brooches etc.; "hamper" for gift sets. category: a short collection name such as "Chiffon Hijabs", "Accessories", "Gift Hampers" — reuse an existing catalogue category when it fits.
+- kind: "abaya" for abayas, kaftans, jilbabs, burqas and other full-length outerwear (the default for clothing); "hijab" for hijabs/scarves/stoles; "accessory" for pins, magnets, underscarves, caps, brooches, belts etc.; "hamper" for gift sets. category: a short collection name such as "Everyday Abayas", "Open Abayas", "Embroidered Abayas", "Hijabs", "Accessories", "Gift Hampers" — reuse an existing catalogue category when it fits.
+- sizes: the sizes a customer must choose from. For a new abaya, use the sizes the owner states (abaya lengths in inches like "52","54","56","58","60", or letters like "S","M","L","XL"). If she does not mention sizes for a new abaya, use ["52","54","56","58","60"] and say so in the reply. "Free size" or one size means []. Hijabs, accessories and hampers normally have [] unless she gives sizes. For updates, copy the current sizes unless asked to change them.
 - Hampers: bundleProductIds must be IDs of existing catalogue items the owner names. Only for kind "hamper"; otherwise an empty array.
 - photoUse: for a new item with photos use "main_and_gallery" (first photo becomes the main one). For an update with photos, "replace_main" if she wants the main photo changed, otherwise "add_to_gallery". Use "none" when no photos are attached.
 - publish: true only if the owner asks to make it live / publish / put it on the store; otherwise false (draft). For updates keep the item's current live state unless asked. Never publish a new item without a photo.
@@ -238,6 +245,7 @@ async function askProductAssistantImpl(formData: FormData): Promise<AssistantRes
     return { reply: `${parsed.reply}\n\nI couldn't match that to an item in your store — tell me its exact name?`, proposal: null };
   }
   if (proposal.compareAt !== null && proposal.compareAt <= proposal.price) proposal.compareAt = null;
+  proposal.sizes = proposal.kind === 'hamper' ? [] : normaliseSizes(proposal.sizes);
   const bundle = proposal.kind === 'hamper' ? proposal.bundleProductIds.filter((id) => byId.has(id) && id !== existing?.id) : [];
   const photoUse = photos.length === 0 ? 'none' : proposal.photoUse === 'none' ? (existing ? 'add_to_gallery' : 'main_and_gallery') : proposal.photoUse;
   const slug = existing?.slug ?? makeSlug(proposal.name);

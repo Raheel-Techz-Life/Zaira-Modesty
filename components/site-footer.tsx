@@ -28,6 +28,7 @@ export default function SiteFooter({ tagline, instagramUrl, viewer }: { tagline:
           <p className="text-[11px] uppercase tracking-[.22em] text-taupe">Shop</p>
           <ul className="mt-5 space-y-3 text-[14px] text-ivory/70">
             <li><Link className="hover:text-white" href="/collections">All pieces</Link></li>
+            <li><Link className="hover:text-white" href="/collections?kind=abaya">Abayas</Link></li>
             <li><Link className="hover:text-white" href="/collections?kind=hijab">Hijabs</Link></li>
             <li><Link className="hover:text-white" href="/collections?kind=accessory">Accessories</Link></li>
             <li><Link className="hover:text-white" href="/collections?kind=hamper">Gift hampers</Link></li>
@@ -36,7 +37,7 @@ export default function SiteFooter({ tagline, instagramUrl, viewer }: { tagline:
         <div>
           <p className="text-[11px] uppercase tracking-[.22em] text-taupe">Help</p>
           <ul className="mt-5 space-y-3 text-[14px] text-ivory/70">
-            <li><Link className="hover:text-white" href="/#care">Hijab care</Link></li>
+            <li><Link className="hover:text-white" href="/#care">Abaya care</Link></li>
             <li><Link className="hover:text-white" href="/#faq">FAQs</Link></li>
             <li><Link className="hover:text-white" href="/#story">Our story</Link></li>
             <li><Link className="hover:text-white" href="/contact">Contact us</Link></li>

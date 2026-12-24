@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/server';
 const checkoutSchema = z.object({
   items: z.array(z.object({
     id: z.string().uuid(),
+    size: z.string().trim().min(1).max(12).optional(),
     quantity: z.number().int().min(1).max(10),
   }).strict()).min(1).max(30),
   expectedSubtotalPaise: z.number().int().positive(),
@@ -30,7 +31,7 @@ const checkoutSchema = z.object({
     hidePrices: z.boolean().optional().default(true),
   }).strict().nullable().optional().default(null),
 }).strict().superRefine((request, context) => {
-  if (new Set(request.items.map((item) => item.id)).size !== request.items.length) {
+  if (new Set(request.items.map((item) => `${item.id}::${item.size ?? ''}`)).size !== request.items.length) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ['items'], message: 'Remove duplicate items from your bag and try again.' });
   }
 });
@@ -93,21 +94,31 @@ export async function POST(request: Request) {
 
   try {
     const supabase = createAdminClient();
-    const productIds = items.map((item) => item.id);
-    // Prices, availability and stock always come from the database, never from the browser.
-    let { data: products, error: productError } = await supabase
-      .from('products')
-      .select('id,name,price_paise,active,in_stock')
-      .eq('active', true)
-      .in('id', productIds);
-    if (productError) {
-      // Database not yet migrated (no in_stock column): treat everything active as in stock.
-      const legacy = await supabase.from('products').select('id,name,price_paise,active').eq('active', true).in('id', productIds);
-      products = (legacy.data ?? []).map((p) => ({ ...p, in_stock: true }));
-      productError = legacy.error;
+    const productIds = [...new Set(items.map((item) => item.id))];
+    // Prices, availability, sizes and stock always come from the database, never from the browser.
+    type CheckoutProduct = { id: string; name: string; price_paise: number; in_stock: boolean; sizes: string[] };
+    let products: CheckoutProduct[] | null = null;
+    let productError: { message: string } | null = null;
+    const attempts: [string, (row: Record<string, unknown>) => Partial<CheckoutProduct>][] = [
+      ['id,name,price_paise,active,in_stock,sizes', () => ({})],
+      // Database not yet migrated: no sizes column (nothing has sizes) / no in_stock column (everything active is in stock).
+      ['id,name,price_paise,active,in_stock', () => ({ sizes: [] })],
+      ['id,name,price_paise,active', () => ({ sizes: [], in_stock: true })],
+    ];
+    for (const [columns, fill] of attempts) {
+      const result = await supabase.from('products').select(columns).eq('active', true).in('id', productIds);
+      productError = result.error;
+      if (!productError) {
+        products = ((result.data ?? []) as unknown as Record<string, unknown>[]).map((row) => ({
+          ...(row as unknown as CheckoutProduct), ...fill(row),
+          sizes: Array.isArray(row.sizes) ? (row.sizes as string[]) : [],
+        }));
+        break;
+      }
+      if (!/column|schema cache/i.test(productError.message)) break;
     }
     if (productError) throw new Error('Could not validate the current catalogue.');
-    if (!products || products.length !== items.length) {
+    if (!products || products.length !== productIds.length) {
       return NextResponse.json({ error: 'One or more items are no longer available. Refresh your bag and try again.' }, { status: 409 });
     }
     const soldOut = products.filter((p) => p.in_stock === false);
@@ -147,6 +158,15 @@ export async function POST(request: Request) {
     }
 
     const productsById = new Map(products.map((product) => [product.id, product]));
+    for (const item of items) {
+      const product = productsById.get(item.id)!;
+      if (product.sizes.length > 0 && !(item.size && product.sizes.includes(item.size))) {
+        return NextResponse.json({ error: `Choose a size for ${product.name} before checking out.` }, { status: 400 });
+      }
+      if (product.sizes.length === 0 && item.size) {
+        return NextResponse.json({ error: `${product.name} comes in one size. Remove it and add it to your bag again.` }, { status: 409 });
+      }
+    }
     const subtotalPaise = items.reduce((total, item) => {
       const product = productsById.get(item.id);
       if (!product || !Number.isSafeInteger(product.price_paise) || product.price_paise < 1) return Number.NaN;
@@ -206,6 +226,7 @@ export async function POST(request: Request) {
         order_id: order.id,
         product_id: product.id,
         product_name: product.name,
+        variant_label: item.size ?? null,
         unit_price_paise: product.price_paise,
         quantity: item.quantity,
       };
@@ -252,6 +273,7 @@ export async function POST(request: Request) {
         return {
           id: product.id,
           name: product.name,
+          ...(item.size ? { size: item.size } : {}),
           unitPricePaise: product.price_paise,
           quantity: item.quantity,
         };

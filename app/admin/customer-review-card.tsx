@@ -42,8 +42,8 @@ export default function CustomerReviewCard({
       <img src={imageUrl} alt={`Customer photo review for ${productName}`} className="h-28 w-24 shrink-0 rounded-xl object-cover" />
       <div className="flex min-w-0 flex-1 flex-col items-start">
         <p className="truncate text-xs">{productName}</p>
-        <p className="mt-1 text-[9px] text-[#8b8179]">{new Date(createdAt).toLocaleDateString('en-IN')}</p>
-        <span className="mt-2 inline-flex items-center gap-1 text-[10px] text-[#9a6554]" aria-label={`${rating} out of 5 stars`}>
+        <p className="mt-1 text-[9px] text-[#756D63]">{new Date(createdAt).toLocaleDateString('en-IN')}</p>
+        <span className="mt-2 inline-flex items-center gap-1 text-[10px] text-[#94733F]" aria-label={`${rating} out of 5 stars`}>
           <Star size={12} fill="currentColor" /> {rating}/5
         </span>
         <button type="button" onClick={toggle} disabled={busy} className="mt-auto btn-outline btn-sm disabled:opacity-50">

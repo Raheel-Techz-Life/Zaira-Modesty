@@ -2,16 +2,21 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
-import { Check, Gift, ImagePlus, Search, Sparkles, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Check, Gift, ImagePlus, Ruler, Search, Sparkles, X } from 'lucide-react';
 import { createProduct, updateProduct } from './actions/products';
-import { PRODUCT_KINDS, money, type ProductKind } from '@/lib/products';
+import { PRODUCT_KINDS, SIZE_PRESETS, money, normaliseSizes, type ProductKind } from '@/lib/products';
 import type { AdminProduct } from './admin-dashboard';
 import { unwrap } from '@/lib/action-result';
 
-const FABRICS = ['Chiffon', 'Georgette', 'Modal', 'Satin', 'Cotton', 'Jersey', 'Crinkle', 'Viscose', 'Pashmina', 'Silk'];
+const FABRICS: Record<'abaya' | 'hijab', string[]> = {
+  abaya: ['Nida', 'Crepe', 'Korean nida', 'Zoom', 'Linen', 'Chiffon', 'Georgette', 'Jersey', 'Satin', 'Velvet'],
+  hijab: ['Chiffon', 'Georgette', 'Modal', 'Satin', 'Cotton', 'Jersey', 'Crinkle', 'Pashmina'],
+};
 const CATEGORY_SUGGESTIONS: Record<ProductKind, string[]> = {
-  hijab: ['Chiffon', 'Modal', 'Satin', 'Cotton', 'Jersey', 'Pashmina', 'Printed'],
-  accessory: ['Accessories', 'Undercaps', 'Hijab pins', 'Magnets', 'Brooches'],
+  abaya: ['Everyday abayas', 'Open abayas', 'Closed abayas', 'Embroidered abayas', 'Kaftan abayas', 'Occasion abayas'],
+  hijab: ['Hijabs', 'Chiffon hijabs', 'Modal hijabs', 'Satin hijabs', 'Matching scarves'],
+  accessory: ['Accessories', 'Undercaps', 'Hijab pins', 'Magnets', 'Brooches', 'Belts'],
   hamper: ['Gift Hampers', 'Eid Hampers', 'Bridal Hampers'],
 };
 const okType = (f: File) => ['image/jpeg', 'image/png', 'image/webp'].includes(f.type) && f.size <= 5 * 1024 * 1024;
@@ -27,6 +32,8 @@ export default function ProductEditor({ product, initialKind, allProducts, categ
   const [price, setPrice] = useState(product ? String(product.price) : '');
   const [category, setCategory] = useState(product?.category ?? (initialKind === 'hamper' ? 'Gift Hampers' : initialKind === 'accessory' ? 'Accessories' : ''));
   const [fabric, setFabric] = useState(product?.fabric ?? '');
+  const [sizes, setSizes] = useState<string[]>(product?.sizes ?? (initialKind === 'abaya' ? SIZE_PRESETS[0].sizes : []));
+  const [sizeDraft, setSizeDraft] = useState('');
   const [mainFile, setMainFile] = useState<File | null>(null);
   const [mainPreview, setMainPreview] = useState(product?.image ?? '');
   const [gallery, setGallery] = useState<string[]>(product?.gallery ?? []);
@@ -36,6 +43,8 @@ export default function ProductEditor({ product, initialKind, allProducts, categ
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const mainInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
 
@@ -79,6 +88,7 @@ export default function ProductEditor({ product, initialKind, allProducts, categ
     fd.set('slug', slug || makeSlug(name));
     fd.set('category', category);
     fd.set('fabric', fabric);
+    fd.set('sizes', kind === 'hamper' ? '' : sizes.join(','));
     fd.set('inStockField', '1');
     fd.set('featuredField', '1');
     fd.set('galleryKeep', JSON.stringify(gallery));
@@ -105,15 +115,19 @@ export default function ProductEditor({ product, initialKind, allProducts, categ
     }
   }
 
-  const isHijab = kind === 'hijab';
-  return (
-    <div className="fixed inset-0 z-50">
+  const isWear = kind === 'abaya' || kind === 'hijab';
+  const fabricPicks = kind === 'abaya' || kind === 'hijab' ? FABRICS[kind] : [];
+  const kindWord = PRODUCT_KINDS.find((k) => k.value === kind)?.label.toLowerCase() ?? 'item';
+  // Rendered into <body> above the dashboard's header and phone tab bar, so nothing covers the form.
+  if (!mounted) return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[60]">
       <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 animate-fade-in bg-ink/40 backdrop-blur-sm" />
       <form onSubmit={submit} className="absolute inset-y-0 right-0 flex w-full max-w-2xl animate-slide-in flex-col bg-ivory shadow-lift">
         <header className="flex items-center justify-between border-b border-line px-6 py-4">
           <div>
             <p className="eyebrow">{product ? 'Edit product' : 'New product'}</p>
-            <h2 className="font-serif text-[28px] leading-tight">{name || (kind === 'hamper' ? 'Untitled hamper' : kind === 'accessory' ? 'Untitled accessory' : 'Untitled hijab')}</h2>
+            <h2 className="font-serif text-[28px] leading-tight">{name || `Untitled ${kindWord}`}</h2>
           </div>
           <button type="button" onClick={onClose} className="icon-btn" aria-label="Close"><X size={20} /></button>
         </header>
@@ -122,9 +136,14 @@ export default function ProductEditor({ product, initialKind, allProducts, categ
           {/* Type */}
           <section>
             <p className="label">What are you adding?</p>
-            <div className="mt-2 grid grid-cols-3 gap-2">
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {PRODUCT_KINDS.map((k) => (
-                <button key={k.value} type="button" onClick={() => { setKind(k.value); if (!category || Object.values(CATEGORY_SUGGESTIONS).flat().includes(category)) setCategory(CATEGORY_SUGGESTIONS[k.value][0] === 'Chiffon' ? '' : CATEGORY_SUGGESTIONS[k.value][0]); }}
+                <button key={k.value} type="button" onClick={() => {
+                  setKind(k.value);
+                  if (!category || Object.values(CATEGORY_SUGGESTIONS).flat().includes(category)) setCategory(CATEGORY_SUGGESTIONS[k.value][0]);
+                  if (k.value === 'abaya' && sizes.length === 0 && !product) setSizes(SIZE_PRESETS[0].sizes);
+                  if (k.value !== 'abaya' && !product) setSizes([]);
+                }}
                   className={`rounded-2xl border p-3 text-left text-[13.5px] transition ${kind === k.value ? 'border-cocoa bg-white ring-1 ring-cocoa' : 'border-line hover:border-taupe'}`}>
                   {k.value === 'hamper' ? <Gift size={18} className="text-clay" /> : <Sparkles size={18} className="text-clay" />}
                   <span className="mt-2 block font-medium">{k.label}</span>
@@ -172,7 +191,7 @@ export default function ProductEditor({ product, initialKind, allProducts, categ
           {/* Basics */}
           <section className="grid gap-4 sm:grid-cols-2">
             <label className="label sm:col-span-2">Name
-              <input required name="name" value={name} onChange={(e) => { setName(e.target.value); if (!slugTouched) setSlug(makeSlug(e.target.value)); }} placeholder={kind === 'hamper' ? 'Eid Glow Hamper' : kind === 'accessory' ? 'Satin Undercap' : 'Everyday Chiffon — Mocha'} className="field" />
+              <input required name="name" value={name} onChange={(e) => { setName(e.target.value); if (!slugTouched) setSlug(makeSlug(e.target.value)); }} placeholder={kind === 'hamper' ? 'Eid Gift Box' : kind === 'accessory' ? 'Satin Undercap' : kind === 'hijab' ? 'Chiffon Hijab — Mocha' : 'Classic Nida Abaya — Onyx'} className="field" />
             </label>
             <label className="label">Price (₹)
               <input required name="price" type="number" min="1" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="499" className="field" />
@@ -185,7 +204,7 @@ export default function ProductEditor({ product, initialKind, allProducts, categ
               <datalist id="category-list">{Array.from(new Set([...CATEGORY_SUGGESTIONS[kind], ...categories])).map((c) => <option key={c} value={c} />)}</datalist>
             </label>
             <label className="label">Colour
-              <input name="color" defaultValue={product?.color} placeholder={kind === 'hamper' ? 'Assorted' : 'Mocha brown'} className="field" />
+              <input name="color" defaultValue={product?.color} placeholder={kind === 'hamper' ? 'Assorted' : kind === 'abaya' ? 'Onyx black' : 'Mocha brown'} className="field" />
             </label>
             <label className="label sm:col-span-2">Store link
               <div className="mt-1.5 flex items-center rounded-xl border border-line bg-white px-4 text-[14px] focus-within:border-clay">
@@ -199,15 +218,37 @@ export default function ProductEditor({ product, initialKind, allProducts, categ
           {kind !== 'hamper' && (
             <section className="space-y-4">
               <div>
-                <p className="label">{isHijab ? 'Fabric / cloth' : 'Material'}</p>
-                {isHijab && (
+                <p className="label">{isWear ? 'Fabric / cloth' : 'Material'}</p>
+                {fabricPicks.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    {FABRICS.map((f) => (
+                    {fabricPicks.map((f) => (
                       <button key={f} type="button" onClick={() => setFabric(f)} className={`rounded-full border px-3 py-1.5 text-[12.5px] transition ${fabric.toLowerCase().startsWith(f.toLowerCase()) ? 'border-cocoa bg-cocoa text-white' : 'border-line bg-white hover:border-taupe'}`}>{f}</button>
                     ))}
                   </div>
                 )}
-                <input value={fabric} onChange={(e) => setFabric(e.target.value)} placeholder={isHijab ? 'e.g. Premium chiffon, 100% polyester, 180 × 70 cm' : 'e.g. Stretch cotton-lycra'} className="field" />
+                <input value={fabric} onChange={(e) => setFabric(e.target.value)} placeholder={kind === 'abaya' ? 'e.g. Premium Korean nida, light & flowy, comes with matching scarf' : isWear ? 'e.g. Premium chiffon, 180 × 70 cm' : 'e.g. Stretch cotton-lycra'} className="field" />
+              </div>
+              <div>
+                <p className="label flex items-center gap-1.5"><Ruler size={14} className="text-clay" /> Sizes customers choose from <span className="text-muted">— leave empty for free size</span></p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {SIZE_PRESETS.map((preset) => {
+                    const on = preset.sizes.join(',') === sizes.join(',');
+                    return <button key={preset.label} type="button" onClick={() => setSizes(preset.sizes)} className={`rounded-full border px-3 py-1.5 text-[12.5px] transition ${on ? 'border-cocoa bg-cocoa text-white' : 'border-line bg-white hover:border-taupe'}`}>{preset.label}</button>;
+                  })}
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-white p-2">
+                  {sizes.map((size) => (
+                    <span key={size} className="inline-flex items-center gap-1 rounded-full bg-cream px-3 py-1 text-[13px]">
+                      {size}
+                      <button type="button" onClick={() => setSizes((all) => all.filter((x) => x !== size))} aria-label={`Remove size ${size}`} className="text-muted hover:text-clay"><X size={12} /></button>
+                    </span>
+                  ))}
+                  {sizes.length === 0 && <span className="px-1 text-[13px] text-muted">Free size — customers won&apos;t be asked</span>}
+                  <input value={sizeDraft} onChange={(e) => setSizeDraft(e.target.value)} maxLength={12}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); if (sizeDraft.trim()) { setSizes((all) => normaliseSizes([...all, sizeDraft])); setSizeDraft(''); } } }}
+                    onBlur={() => { if (sizeDraft.trim()) { setSizes((all) => normaliseSizes([...all, sizeDraft])); setSizeDraft(''); } }}
+                    placeholder="Add size…" className="min-w-[90px] flex-1 bg-transparent px-1 py-1 text-[13px] outline-none" />
+                </div>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="label">Pattern<input name="pattern" defaultValue={product?.pattern} placeholder="Solid, printed, striped…" className="field" /></label>
@@ -223,7 +264,7 @@ export default function ProductEditor({ product, initialKind, allProducts, categ
                 <p className="flex items-center gap-2 font-medium"><Gift size={17} className="text-clay" /> What&apos;s inside</p>
                 <p className="text-[13px] text-muted">{bundle.length} picked · worth {money(bundleValue)}</p>
               </div>
-              <label className="relative mt-3 block"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" /><input value={bundleQuery} onChange={(e) => setBundleQuery(e.target.value)} placeholder="Search hijabs & accessories" className="h-10 w-full rounded-xl border border-line pl-9 pr-3 text-[13.5px] outline-none focus:border-clay" /></label>
+              <label className="relative mt-3 block"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" /><input value={bundleQuery} onChange={(e) => setBundleQuery(e.target.value)} placeholder="Search abayas, hijabs & accessories" className="h-10 w-full rounded-xl border border-line pl-9 pr-3 text-[13.5px] outline-none focus:border-clay" /></label>
               <div className="mt-3 grid max-h-72 gap-2 overflow-y-auto sm:grid-cols-2">
                 {bundleCandidates.map((p) => {
                   const on = bundle.includes(p.id);
@@ -236,7 +277,7 @@ export default function ProductEditor({ product, initialKind, allProducts, categ
                     </button>
                   );
                 })}
-                {bundleCandidates.length === 0 && <p className="col-span-full py-6 text-center text-[13px] text-muted">Add some hijabs or accessories first, then bundle them here.</p>}
+                {bundleCandidates.length === 0 && <p className="col-span-full py-6 text-center text-[13px] text-muted">Add some abayas, hijabs or accessories first, then bundle them here.</p>}
               </div>
               {bundleValue > 0 && (
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-cream/70 p-3 text-[13px]">
@@ -252,10 +293,10 @@ export default function ProductEditor({ product, initialKind, allProducts, categ
           {/* Descriptions */}
           <section className="grid gap-4">
             <label className="label">Description {kind === 'hamper' && <span className="text-muted">— mention packaging, card, occasion</span>}
-              <textarea name="description" rows={4} defaultValue={product?.description} placeholder={kind === 'hamper' ? 'A keepsake box with two chiffon hijabs, a satin undercap and magnetic pins — wrapped with a handwritten note.' : 'Lightweight, breathable and easy to style…'} className="field" />
+              <textarea name="description" rows={4} defaultValue={product?.description} placeholder={kind === 'hamper' ? 'A keepsake box with an everyday abaya, a matching chiffon hijab and magnetic pins — wrapped with a handwritten note.' : kind === 'abaya' ? 'Flowy, breathable and easy to wear all day…' : 'Lightweight, breathable and easy to style…'} className="field" />
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="label">{isHijab ? 'How to wear' : 'How to use'}<textarea name="wearInstructions" rows={3} defaultValue={product?.wearInstructions} className="field" /></label>
+              <label className="label">{isWear ? 'How to wear' : 'How to use'}<textarea name="wearInstructions" rows={3} defaultValue={product?.wearInstructions} className="field" /></label>
               <label className="label">Care instructions<textarea name="careInstructions" rows={3} defaultValue={product?.careInstructions} placeholder="Hand wash cold, dry in shade…" className="field" /></label>
             </div>
           </section>
@@ -279,6 +320,7 @@ export default function ProductEditor({ product, initialKind, allProducts, categ
           </div>
         </footer>
       </form>
-    </div>
+    </div>,
+    document.body,
   );
 }

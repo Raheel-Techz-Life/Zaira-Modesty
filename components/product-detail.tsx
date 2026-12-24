@@ -4,12 +4,12 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { ChevronRight, Gift, Minus, Plus, RotateCcw, ShieldCheck, Sparkles, Star, Truck } from 'lucide-react';
+import { ChevronRight, Gift, Minus, Plus, RotateCcw, Ruler, ShieldCheck, Sparkles, Star, Truck, X } from 'lucide-react';
 import { useCart } from './cart-provider';
 import CustomerPhotoReviews from './customer-photo-reviews';
 import ProductCard from './product-card';
 import type { CustomerImageReview } from '@/lib/review-shared';
-import { money, type Product } from '@/lib/products';
+import { LENGTH_GUIDE, money, type Product } from '@/lib/products';
 
 export default function ProductDetail({
   product, bundleItems, partOfHampers, related, reviews, reviewsEnabled,
@@ -26,6 +26,21 @@ export default function ProductDetail({
   const images = [product.image, ...product.gallery.filter((src) => src !== product.image)];
   const [active, setActive] = useState(0);
   const [qty, setQty] = useState(1);
+  const hasSizes = product.sizes.length > 0;
+  const [size, setSize] = useState<string | undefined>(product.sizes.length === 1 ? product.sizes[0] : undefined);
+  const [sizeNudge, setSizeNudge] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const isLengthSizes = hasSizes && product.sizes.every((s) => /^\d{2}$/.test(s));
+  /** Adds to the bag, or asks for a size first. Returns whether it was added. */
+  function add(then?: () => void) {
+    if (hasSizes && !size) {
+      setSizeNudge(true);
+      buyRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    addItem(product, qty, size);
+    then?.();
+  }
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
   const [showSticky, setShowSticky] = useState(false);
   const buyRef = useRef<HTMLDivElement>(null);
@@ -50,6 +65,9 @@ export default function ProductDetail({
 
   const details = [
     product.fabric && { title: product.kind === 'accessory' ? 'Material' : 'Fabric & feel', body: product.fabric },
+    hasSizes && { title: 'Size & fit', body: isLengthSizes
+      ? `Sizes are the abaya length in inches, measured from the shoulder to the hem. Pick the length that sits just above your ankle with the footwear you usually wear. Not sure? Message us your height and we'll help.`
+      : 'Choose your usual size. Abayas are cut with a relaxed, flowing fit. Not sure? Message us your height and usual size and we\'ll help.' },
     product.wearInstructions && { title: product.kind === 'accessory' ? 'How to use' : 'How to wear', body: product.wearInstructions },
     product.careInstructions && { title: 'Care guide', body: product.careInstructions },
     { title: 'Delivery & payment', body: 'Packed by hand and shipped across India. Delivery charges are shown at checkout before you pay. Payments are secured by Razorpay (UPI, cards, net banking, wallets).' },
@@ -70,7 +88,7 @@ export default function ProductDetail({
         <div className="relative -mx-5 sm:hidden">
           <div ref={swipeRef} onScroll={onSwipe} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto">
             {images.map((src, i) => (
-              <img key={src} src={src} alt={i === 0 ? product.name : ''} loading={i === 0 ? 'eager' : 'lazy'} className="aspect-[4/5] w-full shrink-0 snap-center object-cover" />
+              <img key={src} src={src} alt={i === 0 ? product.name : ''} loading={i === 0 ? 'eager' : 'lazy'} className="aspect-[3/4] w-full shrink-0 snap-center object-cover" />
             ))}
           </div>
           <div className="pointer-events-none absolute left-4 top-4 flex flex-col gap-2">
@@ -101,7 +119,7 @@ export default function ProductDetail({
             onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setZoom({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 }); }}
             onMouseLeave={() => setZoom(null)}>
             <img key={images[active]} src={images[active]} alt={product.name}
-              className="aspect-[4/5] w-full animate-fade-in object-cover transition-transform duration-300"
+              className="aspect-[3/4] w-full animate-fade-in object-cover transition-transform duration-300"
               style={zoom ? { transform: 'scale(1.6)', transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined} />
             <div className="pointer-events-none absolute left-4 top-4 flex flex-col gap-2">
               {product.kind === 'hamper' && <span className="inline-flex items-center gap-1.5 rounded-full bg-clay px-3 py-1.5 text-[12px] text-white"><Gift size={13} /> Gift hamper</span>}
@@ -151,18 +169,35 @@ export default function ProductDetail({
             </div>
           )}
 
-          <div ref={buyRef} className="mt-6 flex items-center gap-3 sm:mt-8">
+          {hasSizes && (
+            <div className="mt-6 sm:mt-8">
+              <div className="flex items-center justify-between">
+                <p className={`text-[13px] ${sizeNudge && !size ? 'font-medium text-clay' : 'text-ink'}`}>
+                  {size ? <>Size: <strong>{size}</strong>{isLengthSizes ? ' inches' : ''}</> : sizeNudge ? 'Please choose a size' : `Choose ${isLengthSizes ? 'length' : 'size'}`}
+                </p>
+                {isLengthSizes && <button type="button" onClick={() => setGuideOpen(true)} className="inline-flex items-center gap-1 text-[12.5px] text-muted underline underline-offset-4 hover:text-ink"><Ruler size={13} /> Length guide</button>}
+              </div>
+              <div role="radiogroup" aria-label="Size" className={`mt-2.5 flex flex-wrap gap-2 rounded-2xl transition ${sizeNudge && !size ? 'animate-bump' : ''}`}>
+                {product.sizes.map((s) => (
+                  <button key={s} type="button" role="radio" aria-checked={size === s} onClick={() => { setSize(s); setSizeNudge(false); }}
+                    className={`h-12 min-w-[56px] rounded-xl border px-3 text-[14.5px] tabular-nums transition ${size === s ? 'border-cocoa bg-cocoa text-ivory' : sizeNudge ? 'border-clay/60 bg-white' : 'border-line bg-white hover:border-cocoa'}`}>{s}</button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div ref={buyRef} className={`${hasSizes ? 'mt-4' : 'mt-6 sm:mt-8'} flex items-center gap-3`}>
             <div className="inline-flex h-[52px] shrink-0 items-center rounded-full border border-line bg-white">
               <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} className="px-4 text-cocoa hover:text-clay" aria-label="Decrease quantity"><Minus size={15} /></button>
               <span className="w-8 text-center tabular-nums">{qty}</span>
               <button type="button" onClick={() => setQty((q) => Math.min(10, q + 1))} className="px-4 text-cocoa hover:text-clay" aria-label="Increase quantity"><Plus size={15} /></button>
             </div>
-            <button type="button" disabled={!product.inStock} onClick={() => { addItem(product, qty); openDrawer(); }} className="btn-primary h-[52px] flex-1">
-              {product.inStock ? <>Add to bag · {money(product.price * qty)}</> : 'Sold out'}
+            <button type="button" disabled={!product.inStock} onClick={() => add(openDrawer)} className="btn-primary h-[52px] flex-1">
+              {!product.inStock ? 'Sold out' : hasSizes && !size ? 'Select a size' : <>Add to bag · {money(product.price * qty)}</>}
             </button>
           </div>
           {product.inStock && (
-            <button type="button" onClick={() => { addItem(product, qty); router.push('/checkout'); }} className="btn-outline mt-3 h-[52px] w-full">Buy it now</button>
+            <button type="button" onClick={() => add(() => router.push('/checkout'))} className="btn-outline mt-3 h-[52px] w-full">Buy it now</button>
           )}
 
           <ul className="mt-6 grid grid-cols-3 gap-2 text-center text-[11.5px] text-muted sm:mt-8 sm:gap-3 sm:text-[12px]">
@@ -220,7 +255,27 @@ export default function ProductDetail({
               <p className="truncate font-serif text-[17px] leading-tight">{product.name}</p>
               <p className="text-[13px] tabular-nums text-muted">{money(product.price)}</p>
             </div>
-            <button type="button" onClick={() => { addItem(product, qty); openDrawer(); }} className="btn-primary min-h-[44px] px-5">Add to bag</button>
+            <button type="button" onClick={() => add(openDrawer)} className="btn-primary min-h-[44px] px-5">{hasSizes && !size ? 'Choose size' : 'Add to bag'}</button>
+          </div>
+        </div>
+      )}
+      {guideOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label="Abaya length guide">
+          <button type="button" aria-label="Close" onClick={() => setGuideOpen(false)} className="absolute inset-0 animate-fade-in bg-ink/50 backdrop-blur-sm" />
+          <div className="relative w-full max-w-md animate-scale-in rounded-t-[28px] bg-ivory p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-lift sm:rounded-[28px]">
+            <div className="flex items-start justify-between">
+              <div><p className="eyebrow">Find your length</p><h3 className="mt-2 font-serif text-[30px] leading-tight">Abaya length guide</h3></div>
+              <button type="button" onClick={() => setGuideOpen(false)} className="icon-btn" aria-label="Close"><X size={18} /></button>
+            </div>
+            <table className="mt-5 w-full text-[14.5px]">
+              <thead><tr className="border-b border-line text-left text-[11px] uppercase tracking-[.16em] text-muted"><th className="pb-2 font-normal">Your height</th><th className="pb-2 text-right font-normal">Abaya length</th></tr></thead>
+              <tbody>
+                {LENGTH_GUIDE.filter((row) => product.sizes.includes(row.length)).map((row) => (
+                  <tr key={row.length} className="border-b border-line/70"><td className="py-3">{row.height}</td><td className="py-3 text-right font-medium tabular-nums">{row.length}&quot;</td></tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-4 text-[12.5px] leading-6 text-muted">Length is measured from the shoulder to the hem. This is a general guide; if you like wearing heels, or are between two lengths, go one size up.</p>
           </div>
         </div>
       )}

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 /** Migrations the dashboard offers to copy when the database is behind. Order matters. */
-const PENDING = ['20261212000000_accounts_hampers_delivery.sql', '20261213000000_profile_birthday_gender.sql', '20261214000000_no_negative_amounts.sql'];
+const PENDING = ['20261212000000_accounts_hampers_delivery.sql', '20261213000000_profile_birthday_gender.sql', '20261214000000_no_negative_amounts.sql', '20261215000000_abaya_sizes.sql'];
 
 export async function getPendingMigrationSql() {
   try {

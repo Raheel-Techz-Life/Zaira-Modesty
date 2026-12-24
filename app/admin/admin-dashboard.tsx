@@ -124,10 +124,10 @@ function ProductsTab({ products, categories, openEdit, openNew }: { products: Ad
   const router = useRouter();
   const [kind, setKind] = useState<'all' | ProductKind>('all');
   const [query, setQuery] = useState('');
-  // Deep links from the shop: ?edit=<id> opens that product, ?new=hijab|accessory|hamper opens a blank one.
+  // Deep links from the shop: ?edit=<id> opens that product, ?new=abaya|hijab|accessory|hamper opens a blank one.
   const startNew = PRODUCT_KINDS.find((k) => k.value === openNew)?.value;
   const [editing, setEditing] = useState<AdminProduct | 'new' | null>(() => products.find((p) => p.id === openEdit || p.slug === openEdit) ?? (startNew ? 'new' : null));
-  const [newKind, setNewKind] = useState<ProductKind>(startNew ?? 'hijab');
+  const [newKind, setNewKind] = useState<ProductKind>(startNew ?? 'abaya');
   const { error, run } = useError();
   const visible = products.filter((p) => (kind === 'all' || p.kind === kind) && (!query || `${p.name} ${p.category} ${p.color}`.toLowerCase().includes(query.toLowerCase())));
 
@@ -144,8 +144,8 @@ function ProductsTab({ products, categories, openEdit, openNew }: { products: Ad
         <div className="flex flex-wrap gap-2">
           <label className="relative"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products" className="h-11 rounded-full border border-line bg-white pl-9 pr-4 text-[13.5px] outline-none focus:border-clay" /></label>
           {PRODUCT_KINDS.map((k) => (
-            <button key={k.value} type="button" onClick={() => { setNewKind(k.value); setEditing('new'); }} className={k.value === 'hijab' ? 'btn-primary btn-sm h-11' : 'btn-outline btn-sm h-11'}>
-              {k.value === 'hamper' ? <Gift size={15} /> : <Plus size={15} />} {k.value === 'hijab' ? 'Add hijab' : k.value === 'accessory' ? 'Add accessory' : 'Build hamper'}
+            <button key={k.value} type="button" onClick={() => { setNewKind(k.value); setEditing('new'); }} className={k.value === 'abaya' ? 'btn-primary btn-sm h-11' : 'btn-outline btn-sm h-11'}>
+              {k.value === 'hamper' ? <Gift size={15} /> : <Plus size={15} />} {k.value === 'hamper' ? 'Build hamper' : `Add ${k.label.toLowerCase()}`}
             </button>
           ))}
         </div>
@@ -159,7 +159,7 @@ function ProductsTab({ products, categories, openEdit, openNew }: { products: Ad
               <img src={p.image} alt="" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
               <div className="absolute left-3 top-3 flex gap-1.5">
                 <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${p.active ? 'bg-sage text-white' : 'bg-white/90 text-muted'}`}>{p.active ? 'Live' : 'Draft'}</span>
-                {p.kind !== 'hijab' && <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] text-cocoa">{p.kind === 'hamper' ? 'Hamper' : 'Accessory'}</span>}
+                {p.kind !== 'abaya' && <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] text-cocoa">{p.kind === 'hamper' ? 'Hamper' : p.kind === 'hijab' ? 'Hijab' : 'Accessory'}</span>}
                 {!p.inStock && <span className="rounded-full bg-ink px-2.5 py-1 text-[11px] text-white">Sold out</span>}
               </div>
               {p.gallery.length > 0 && <span className="absolute bottom-3 right-3 rounded-full bg-white/90 px-2 py-0.5 text-[11px] text-cocoa">+{p.gallery.length} photos</span>}
@@ -190,7 +190,7 @@ function ProductsTab({ products, categories, openEdit, openNew }: { products: Ad
         <div className="mt-6 flex flex-col items-center rounded-[24px] border border-dashed border-taupe/60 bg-white/50 py-16 text-center">
           <Package size={28} className="text-taupe" strokeWidth={1.3} />
           <p className="mt-3 font-serif text-[26px]">No products here yet</p>
-          <button type="button" onClick={() => { setNewKind(kind === 'all' ? 'hijab' : kind); setEditing('new'); }} className="btn-primary mt-5"><Plus size={16} /> Add one</button>
+          <button type="button" onClick={() => { setNewKind(kind === 'all' ? 'abaya' : kind); setEditing('new'); }} className="btn-primary mt-5"><Plus size={16} /> Add one</button>
         </div>
       )}
 
@@ -315,7 +315,7 @@ export default function AdminDashboard(props: {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F1EB] pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
+    <div className="min-h-screen bg-[#F3EFE8] pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-line bg-ivory p-5 lg:flex">
         <Link href="/" className="px-2">
@@ -341,7 +341,7 @@ export default function AdminDashboard(props: {
       </aside>
 
       <div className="lg:pl-64">
-        <header className="sticky top-0 z-30 border-b border-line bg-[#F6F1EB]/90 backdrop-blur-xl">
+        <header className="sticky top-0 z-30 border-b border-line bg-[#F3EFE8]/90 backdrop-blur-xl">
           <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-8 sm:py-4">
             <div className="min-w-0">
               {tab === 'overview' && <p className="text-[13px] text-muted">Salaam, {props.viewer.name.split(' ')[0]}</p>}

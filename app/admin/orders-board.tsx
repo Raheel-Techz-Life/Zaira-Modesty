@@ -8,7 +8,7 @@ import { moneyPaise } from '@/lib/products';
 import { updateOrder } from './actions/orders';
 import { unwrap } from '@/lib/action-result';
 
-export type AdminOrderItem = { name: string; quantity: number; unitPricePaise: number; image: string };
+export type AdminOrderItem = { name: string; size?: string; quantity: number; unitPricePaise: number; image: string };
 export type AdminOrderGift = { from: string; phone: string; message: string; hidePrices: boolean };
 export type AdminOrder = {
   id: string; orderNumber: string; status: string; paymentStatus: string; totalPaise: number; shippingPaise: number;
@@ -111,7 +111,7 @@ function OrderCard({ order }: { order: AdminOrder }) {
             {item.image
               ? <img src={item.image} alt="" className="h-12 w-10 shrink-0 rounded-lg object-cover" />
               : <span className="h-12 w-10 shrink-0 rounded-lg bg-cream" />}
-            <span className="min-w-0 flex-1 text-[14px] leading-5">{item.name}</span>
+            <span className="min-w-0 flex-1 text-[14px] leading-5">{item.name}{item.size && <span className="ml-1.5 inline-block rounded-md bg-cocoa px-1.5 py-0.5 align-middle text-[11.5px] font-medium text-ivory">Size {item.size}</span>}</span>
             <span className="shrink-0 rounded-full bg-cream px-2.5 py-0.5 text-[13px] font-medium">× {item.quantity}</span>
           </li>
         ))}
@@ -155,7 +155,7 @@ function OrderCard({ order }: { order: AdminOrder }) {
         {more && (
           <div className="mt-3 space-y-3 border-t border-line pt-3 text-[13px]">
             <ul className="space-y-1 text-muted">
-              {order.items.map((i, idx) => <li key={idx} className="flex justify-between"><span>{i.name} × {i.quantity}</span><span className="tabular-nums">{moneyPaise(i.unitPricePaise * i.quantity)}</span></li>)}
+              {order.items.map((i, idx) => <li key={idx} className="flex justify-between"><span>{i.name}{i.size ? ` (size ${i.size})` : ''} × {i.quantity}</span><span className="tabular-nums">{moneyPaise(i.unitPricePaise * i.quantity)}</span></li>)}
               <li className="flex justify-between"><span>Delivery</span><span>{order.shippingPaise ? moneyPaise(order.shippingPaise) : 'Free'}</span></li>
               <li className="flex justify-between"><span>Email</span><span className="truncate pl-4">{order.to.email}</span></li>
             </ul>

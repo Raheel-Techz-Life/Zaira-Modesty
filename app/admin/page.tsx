@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import { requireAdmin } from '@/lib/admin-auth';
-import { mapProductRow, PRODUCT_COLUMNS } from '@/lib/catalog';
+import { isMissingColumnError, mapProductRow, PRODUCT_COLUMN_SETS, PRODUCT_COLUMNS } from '@/lib/catalog';
 import { defaultStorefrontContent, mergeStorefrontContent } from '@/lib/storefront-content';
 import { getPendingMigrationSql, supabaseSqlEditorUrl } from '@/lib/setup-sql';
 import { REVIEW_IMAGE_BUCKET } from '@/lib/review-shared';
@@ -17,7 +17,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const [productsRes, ordersRes, contentRes, reviewsRes, rulesRes, categoriesRes, profileColumnsRes] = await Promise.all([
     supabase.from('products').select(`${PRODUCT_COLUMNS},active`).order('created_at', { ascending: false }),
     supabase.from('orders')
-      .select('id,order_number,status,payment_status,total_paise,shipping_paise,created_at,tracking_url,address_snapshot,user_id,order_items(product_id,product_name,quantity,unit_price_paise)')
+      .select('id,order_number,status,payment_status,total_paise,shipping_paise,created_at,tracking_url,address_snapshot,user_id,order_items(product_id,product_name,variant_label,quantity,unit_price_paise)')
       .order('created_at', { ascending: false }).limit(100),
     supabase.from('storefront_content').select('content').eq('id', 'homepage').maybeSingle(),
     supabase.from('reviews').select('id,product_id,rating,image_path,published,created_at,products(name)')
@@ -32,10 +32,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   let productRows: unknown[] = productsRes.data ?? [];
   if (productsRes.error) {
     schemaOutdated = true;
-    const legacy = await supabase.from('products')
-      .select('id,slug,name,description,price_paise,compare_at_paise,color,pattern,fabric,wear_instructions,care_instructions,image_url,tags,featured,created_at,active,categories(name)')
-      .order('created_at', { ascending: false });
-    productRows = legacy.data ?? [];
+    for (const columns of PRODUCT_COLUMN_SETS.slice(1)) {
+      const older = await supabase.from('products').select(`${columns},active`).order('created_at', { ascending: false });
+      productRows = older.data ?? [];
+      if (!isMissingColumnError(older.error)) break;
+    }
   }
   const products: AdminProduct[] = productRows.flatMap((row) => {
     try {
@@ -58,7 +59,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       },
       gift: a.is_gift ? { from: text(a.sender_name), phone: text(a.sender_phone), message: text(a.gift_message), hidePrices: a.hide_prices !== false } : null,
       items: (o.order_items ?? []).map((i) => ({
-        name: i.product_name, quantity: i.quantity, unitPricePaise: i.unit_price_paise, image: imageById.get(i.product_id ?? '') ?? '',
+        name: i.product_name, size: i.variant_label ?? '', quantity: i.quantity, unitPricePaise: i.unit_price_paise, image: imageById.get(i.product_id ?? '') ?? '',
       })),
     };
   });

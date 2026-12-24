@@ -15,7 +15,7 @@ export default function MobileTabBar({ viewer }: { viewer: Viewer | null }) {
   const on = (match: boolean) => (match ? 'text-clay' : 'text-cocoa-soft');
 
   return (
-    <nav aria-label="Quick navigation" className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ivory/95 shadow-[0_-8px_30px_-18px_rgba(58,44,36,.4)] backdrop-blur-xl lg:hidden">
+    <nav aria-label="Quick navigation" className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ivory/95 shadow-[0_-8px_30px_-18px_rgba(23,20,15,.4)] backdrop-blur-xl lg:hidden">
       <div className="flex h-16">
         <Link href="/" className={`${item} ${on(pathname === '/')}`}><Home size={21} strokeWidth={1.6} />Home</Link>
         <Link href="/collections" className={`${item} ${on(pathname.startsWith('/collections') || pathname.startsWith('/products'))}`}><LayoutGrid size={21} strokeWidth={1.6} />Shop</Link>

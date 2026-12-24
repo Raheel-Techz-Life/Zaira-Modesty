@@ -1,6 +1,6 @@
 # Zaira Modesty
 
-A Next.js hijab and accessories storefront for Haniya, with Google owner sign-in, a Supabase product catalogue, and Razorpay checkout.
+A Next.js abaya storefront (with matching hijabs, accessories and gift hampers) for Haniya, with Google owner sign-in, a Supabase product catalogue, and Razorpay checkout.
 
 ## Run locally
 
@@ -14,7 +14,7 @@ The storefront intentionally has no seeded/sample products or demo administrator
 ## Supabase and Google owner access
 
 - For a new project, run [`supabase/schema.sql`](./supabase/schema.sql) in the Supabase SQL editor.
-- For an existing project, run the files in `supabase/migrations/` in date order. **The newest, [`20261212000000_accounts_hampers_delivery.sql`](./supabase/migrations/20261212000000_accounts_hampers_delivery.sql), is required** for customer profiles, saved addresses, gift hampers, accessories, photo galleries and stock.
+- For an existing project, run the files in `supabase/migrations/` in date order. The four newest (`20261212…` to `20261215000000_abaya_sizes.sql`) are required for customer profiles, saved addresses, gift hampers, photo galleries, stock, the Abaya product type and sizes. The owner dashboard shows a **Copy update** button with all of them when the database is behind.
 - Put the Supabase project URL and public anon key in `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Keep `SUPABASE_SERVICE_ROLE_KEY` on the server only; checkout uses it for trusted order writes.
 - Optional but recommended: set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` to the Google OAuth Web Client ID used by Supabase's Google provider. The login page then shows Google's own sign-in button (popup on your site) and signs in with `signInWithIdToken`, so customers never see the `*.supabase.co` address. Add your site URL(s) and `http://localhost:3000` under **Authorized JavaScript origins** in Google Cloud. Without it, the classic redirect sign-in is used.
 - In Google Cloud Console, create an OAuth client ID for a Web application. Copy the callback URI shown in Supabase Auth → Providers → Google (usually `https://<project-ref>.supabase.co/auth/v1/callback`) into the Google client's authorized redirect URIs.
@@ -29,8 +29,8 @@ The storefront intentionally has no seeded/sample products or demo administrator
 
 ## Owner dashboard (`/admin`)
 
-- **Products** — add hijabs, accessories or gift hampers. Upload a main photo plus up to 8 gallery photos (drag & drop), set price and "was" price, fabric (quick picks), colour, pattern, how-to-wear, care, tags, stock and featured. Publish/unpublish, mark sold out, or delete from each card.
-- **Build hamper** — pick hijabs/accessories to include; the editor shows their combined value and suggests a discounted price. Hamper pages list everything inside.
+- **Products** — add abayas, hijabs, accessories or gift hampers. Upload a main photo plus up to 8 gallery photos (drag & drop), set price and "was" price, sizes (abaya lengths 52–60, S–XXL or free size), fabric (quick picks), colour, pattern, how-to-wear, care, tags, stock and featured. Publish/unpublish, mark sold out, or delete from each card.
+- **Build hamper** — pick abayas, hijabs or accessories to include; the editor shows their combined value and suggests a discounted price. Hamper pages list everything inside.
 - **Orders** — every order with customer contact and address; update status (confirmed → packed → shipped → delivered) and add a tracking link, which customers see in their profile.
 - **Delivery** — set an all-India delivery fee and override it per state, city or PIN. Checkout refuses addresses with no matching rule.
 - **Photo reviews**, **Homepage** editor and **AI assistant** as before.

@@ -9,7 +9,7 @@ export type SavedAddress = {
 export type CustomerOrder = {
   id: string; orderNumber: string; status: string; paymentStatus: string; totalPaise: number;
   shippingPaise: number; createdAt: string; trackingUrl: string | null;
-  items: { name: string; quantity: number; unitPricePaise: number; image?: string; slug?: string }[];
+  items: { name: string; size?: string; quantity: number; unitPricePaise: number; image?: string; slug?: string }[];
   address: Record<string, string>;
 };
 
@@ -29,7 +29,7 @@ export async function getSavedAddresses(userId: string): Promise<SavedAddress[]>
 export async function getCustomerOrders(userId: string): Promise<CustomerOrder[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.from('orders')
-    .select('id,order_number,status,payment_status,total_paise,shipping_paise,created_at,tracking_url,address_snapshot,order_items(product_name,quantity,unit_price_paise,products(image_url,slug))')
+    .select('id,order_number,status,payment_status,total_paise,shipping_paise,created_at,tracking_url,address_snapshot,order_items(product_name,variant_label,quantity,unit_price_paise,products(image_url,slug))')
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(50);
@@ -49,7 +49,7 @@ export async function getCustomerOrders(userId: string): Promise<CustomerOrder[]
     address: (o.address_snapshot ?? {}) as Record<string, string>,
     items: (o.order_items ?? []).map((i) => {
       const product = (Array.isArray(i.products) ? i.products[0] : i.products) as { image_url?: string; slug?: string } | null;
-      return { name: i.product_name, quantity: i.quantity, unitPricePaise: i.unit_price_paise, image: product?.image_url || undefined, slug: product?.slug };
+      return { name: i.product_name, size: i.variant_label ?? undefined, quantity: i.quantity, unitPricePaise: i.unit_price_paise, image: product?.image_url || undefined, slug: product?.slug };
     }),
   }));
 }

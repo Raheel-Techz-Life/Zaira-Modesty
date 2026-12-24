@@ -36,12 +36,12 @@ export default function CartDrawer() {
             <div className="flex h-full flex-col items-center justify-center text-center">
               <span className="flex h-20 w-20 items-center justify-center rounded-full bg-cream"><ShoppingBag size={28} strokeWidth={1.3} className="text-taupe" /></span>
               <p className="mt-5 font-serif text-2xl">Your bag is waiting</p>
-              <p className="mt-2 max-w-[240px] text-[13px] text-muted">Find a hijab that feels like you, or put together a gift.</p>
+              <p className="mt-2 max-w-[240px] text-[13px] text-muted">Find an abaya that feels like you, or put together a gift.</p>
               <Link href="/collections" onClick={closeDrawer} className="btn-primary mt-6">Start shopping</Link>
             </div>
           ) : (
             <ul className="divide-y divide-line">
-              {items.map(({ id, qty, product }) => (
+              {items.map(({ id, qty, size, product }) => (
                 <li key={id} className="flex gap-4 py-4">
                   <Link href={`/products/${product.slug}`} onClick={closeDrawer} className="shrink-0 overflow-hidden rounded-xl bg-cream">
                     <img src={product.image} alt="" className="h-28 w-[86px] object-cover transition duration-500 hover:scale-105" />
@@ -51,7 +51,7 @@ export default function CartDrawer() {
                       <div className="min-w-0">
                         <p className="text-[10.5px] uppercase tracking-[.16em] text-clay">{product.kind === 'hamper' ? <span className="inline-flex items-center gap-1"><Gift size={11} /> Gift hamper</span> : product.category}</p>
                         <Link href={`/products/${product.slug}`} onClick={closeDrawer} className="mt-0.5 block truncate font-serif text-[19px] leading-tight text-ink">{product.name}</Link>
-                        {product.color && <p className="mt-0.5 text-[12px] text-muted">{product.color}</p>}
+                        {(product.color || size) && <p className="mt-0.5 text-[12px] text-muted">{[product.color, size && `Size ${size}`].filter(Boolean).join(' · ')}</p>}
                       </div>
                       <button type="button" onClick={() => removeItem(id)} className="p-1 text-muted transition hover:text-clay" aria-label={`Remove ${product.name}`}><Trash2 size={15} /></button>
                     </div>

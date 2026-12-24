@@ -139,13 +139,13 @@ export default function LoginPanel({ initialMode, next, error, configured, signe
   const owner = mode === 'owner';
   return (
     <main className="container-x grid min-h-[70vh] items-start gap-10 py-6 sm:items-center sm:py-12 lg:grid-cols-2">
-      <div className="relative hidden h-full min-h-[560px] overflow-hidden rounded-[36px] lg:block">
-        <img src={owner ? '/images/pexels-beige-hijab.jpg' : '/images/unsplash-brown-hijab.jpg'} alt="" className="absolute inset-0 h-full w-full animate-fade-in object-cover" key={mode} />
+      <div className="relative hidden h-full min-h-[560px] overflow-hidden rounded-xl lg:block">
+        <img src={owner ? '/images/abaya-sand.svg' : '/images/abaya-onyx.svg'} alt="" className="absolute inset-0 h-full w-full animate-fade-in object-cover" key={mode} />
         <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/10 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-10 text-ivory">
           <Sparkles className="text-taupe" size={22} />
           <p className="mt-4 font-serif text-[40px] leading-tight">{owner ? 'Your store, beautifully run.' : 'Welcome to Zaira.'}</p>
-          <p className="mt-3 max-w-sm text-[15px] text-ivory/75">{owner ? 'Add hijabs, accessories and gift hampers, manage orders and edit your homepage.' : 'Save your details for faster checkout, track orders and share your looks.'}</p>
+          <p className="mt-3 max-w-sm text-[15px] text-ivory/75">{owner ? 'Add abayas, hijabs and gift hampers, manage orders and edit your homepage.' : 'Save your details for faster checkout, track orders and share your looks.'}</p>
         </div>
       </div>
 

@@ -127,10 +127,10 @@ export default function CustomerPhotoReviews({
           <div>
             <p className="eyebrow">Seen on you</p>
             <h2 className="h-section mt-3">Customer photo reviews</h2>
-            <p className="mt-2 max-w-xl text-xs leading-5 text-[#786c62]">Real customer photos, shared with permission. Image reviews only—no written comments.</p>
+            <p className="mt-2 max-w-xl text-xs leading-5 text-[#756D63]">Real customer photos, shared with permission. Image reviews only—no written comments.</p>
           </div>
           {reviews.length > 0 && (
-            <p className="text-[9px] uppercase tracking-[.15em] text-[#8b8179]">{reviews.length} {reviews.length === 1 ? 'photo' : 'photos'}</p>
+            <p className="text-[9px] uppercase tracking-[.15em] text-[#756D63]">{reviews.length} {reviews.length === 1 ? 'photo' : 'photos'}</p>
           )}
         </div>
 
@@ -152,16 +152,16 @@ export default function CustomerPhotoReviews({
           <div className="mt-7 rounded-[24px] border border-dashed border-taupe/60 bg-white/50 px-5 py-10 text-center">
             <ImagePlus className="mx-auto text-[#a88b75]" size={22} strokeWidth={1.4} />
             <p className="mt-3 font-serif text-xl text-[#45382e]">No customer photos yet</p>
-            <p className="mt-1 text-xs text-[#786c62]">{enabled ? 'Share a look you love and help others picture this piece.' : 'Customer photo reviews will show here when sign-in and image storage are configured.'}</p>
+            <p className="mt-1 text-xs text-[#756D63]">{enabled ? 'Share a look you love and help others picture this piece.' : 'Customer photo reviews will show here when sign-in and image storage are configured.'}</p>
           </div>
         )}
 
         {enabled && (
           <div className="mt-7 rounded-[24px] border border-line bg-white p-6 sm:p-8">
             <h3 className="font-serif text-[26px]">Share your look</h3>
-            <p className="mt-1 text-[10px] leading-5 text-[#786c62]">Choose one photo and a star rating. Your photo stays private until approved by the store.</p>
+            <p className="mt-1 text-[10px] leading-5 text-[#756D63]">Choose one photo and a star rating. Your photo stays private until approved by the store.</p>
             {checkingAuth ? (
-              <p className="mt-4 text-xs text-[#786c62]">Checking sign-in…</p>
+              <p className="mt-4 text-xs text-[#756D63]">Checking sign-in…</p>
             ) : hasSubmitted ? (
               <p role="status" className="mt-4 text-xs text-[#536b45]">{message || 'You have already shared a photo for this piece. It will appear after review.'}</p>
             ) : !userId ? (
@@ -171,20 +171,20 @@ export default function CustomerPhotoReviews({
             ) : (
               <form onSubmit={submitReview} className="mt-5 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
                 <div>
-                  <label htmlFor={`review-image-${productId}`} className="block text-[9px] uppercase tracking-[.13em] text-[#786d64]">Customer photo (JPG, PNG or WebP, max 5 MB)</label>
-                  <input ref={fileInput} id={`review-image-${productId}`} type="file" accept="image/jpeg,image/png,image/webp" required className="mt-2 block w-full text-xs text-[#786c62] file:mr-3 file:border-0 file:bg-[#eee3d7] file:px-3 file:py-2 file:text-[9px] file:uppercase file:tracking-[.1em] file:text-[#594a40]" />
+                  <label htmlFor={`review-image-${productId}`} className="block text-[9px] uppercase tracking-[.13em] text-[#756D63]">Customer photo (JPG, PNG or WebP, max 5 MB)</label>
+                  <input ref={fileInput} id={`review-image-${productId}`} type="file" accept="image/jpeg,image/png,image/webp" required className="mt-2 block w-full text-xs text-[#756D63] file:mr-3 file:border-0 file:bg-[#eee3d7] file:px-3 file:py-2 file:text-[9px] file:uppercase file:tracking-[.1em] file:text-[#594a40]" />
                   <div className="mt-4">
-                    <p className="mb-2 text-[9px] uppercase tracking-[.13em] text-[#786d64]">Your rating</p>
+                    <p className="mb-2 text-[9px] uppercase tracking-[.13em] text-[#756D63]">Your rating</p>
                     <div className="flex gap-1" role="group" aria-label="Choose a star rating">
                       {[1, 2, 3, 4, 5].map((value) => (
-                        <button key={value} type="button" onClick={() => setRating(value)} aria-label={`${value} star${value === 1 ? '' : 's'}`} aria-pressed={rating === value} className="p-1 text-[#a26754]">
+                        <button key={value} type="button" onClick={() => setRating(value)} aria-label={`${value} star${value === 1 ? '' : 's'}`} aria-pressed={rating === value} className="p-1 text-[#94733F]">
                           <Star size={18} fill={value <= rating ? 'currentColor' : 'none'} />
                         </button>
                       ))}
                     </div>
                   </div>
-                  <label className="mt-4 flex items-start gap-2 text-[10px] leading-5 text-[#786c62]">
-                    <input type="checkbox" required className="mt-1 accent-[#765746]" />
+                  <label className="mt-4 flex items-start gap-2 text-[10px] leading-5 text-[#756D63]">
+                    <input type="checkbox" required className="mt-1 accent-[#17140F]" />
                     I have permission to share this photo publicly if the store approves it.
                   </label>
                 </div>

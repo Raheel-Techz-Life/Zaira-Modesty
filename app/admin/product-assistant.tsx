@@ -7,6 +7,7 @@ import { ArrowUp, Check, ImagePlus, Loader2, RotateCcw, Sparkles, X } from 'luci
 import { askProductAssistant, type AssistantProposal } from './actions/assistant';
 import { createProduct, toggleProductPublished, updateProduct } from './actions/products';
 import { unwrap } from '@/lib/action-result';
+import { PRODUCT_KINDS } from '@/lib/products';
 
 type Msg = { role: 'user' | 'assistant'; content: string; photos?: string[]; proposal?: AssistantProposal | null; applied?: string };
 type Photo = { file: File; url: string };
@@ -14,10 +15,10 @@ type Photo = { file: File; url: string };
 const MAX_PHOTOS = 6;
 const WELCOME: Msg = {
   role: 'assistant',
-  content: 'Salaam! Send me photos and a line like “new chiffon hijab, ₹499” — I’ll fill in the rest. You can also say things like “mark the beige satin as sold out” or “make a hamper with the mocha hijab and a magnet pin for ₹999”.',
+  content: 'Salaam! Send me photos and a line like “new black nida abaya, ₹2499, sizes 52 to 58” — I’ll fill in the rest. You can also say “mark the sand open abaya as sold out” or “make a gift box with the onyx abaya and a matching hijab for ₹2999”.',
 };
 const SUGGESTIONS = [
-  'New hijab from these photos, ₹',
+  'New abaya from these photos, ₹',
   'Mark … as sold out',
   'Change the price of … to ₹',
   'Make a gift hamper with … for ₹',
@@ -52,10 +53,11 @@ function ProposalCard({ proposal, photos, busy, applied, onApply, onDiscard }: {
   const willHavePhoto = photos.length > 0 || Boolean(proposal.currentImage);
   const shownPhotos = photos.length ? photos.map((p) => p.url) : proposal.currentImage ? [proposal.currentImage] : [];
   const rows: [string, string][] = [
-    ['Type', proposal.kind === 'hijab' ? 'Hijab' : proposal.kind === 'accessory' ? 'Accessory' : 'Gift hamper'],
+    ['Type', PRODUCT_KINDS.find((k) => k.value === proposal.kind)?.label ?? proposal.kind],
     ['Collection', proposal.category],
     ['Price', `${rupees(proposal.price)}${proposal.compareAt ? `  (was ${rupees(proposal.compareAt)})` : ''}`],
     ['Fabric', proposal.fabric],
+    ...(proposal.kind !== 'hamper' ? [['Sizes', proposal.sizes.length ? proposal.sizes.join(' · ') : 'Free size'] as [string, string]] : []),
     ['Colour', proposal.color],
     ['Pattern', proposal.pattern],
     ['Stock', proposal.inStock ? 'In stock' : 'Sold out'],
@@ -203,6 +205,7 @@ export default function ProductAssistant({ configured }: { configured: boolean }
       f.set('wearInstructions', proposal.wearInstructions);
       f.set('careInstructions', proposal.careInstructions);
       f.set('tags', proposal.tags.join(', '));
+      f.set('sizes', proposal.sizes.join(','));
       f.set('bundleIds', JSON.stringify(proposal.bundleProductIds));
       f.set('inStockField', '1');
       if (proposal.inStock) f.set('inStock', 'on');

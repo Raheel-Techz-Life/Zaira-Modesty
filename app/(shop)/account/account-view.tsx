@@ -63,7 +63,7 @@ function OrderCard({ order }: { order: CustomerOrder }) {
           <ul className="space-y-3">
             {order.items.map((item, i) => (
               <li key={i} className="flex items-center justify-between gap-3 text-[14px]">
-                {item.slug ? <Link href={`/products/${item.slug}`} className="hover:text-clay">{item.name}</Link> : <span>{item.name}</span>}
+                <span>{item.slug ? <Link href={`/products/${item.slug}`} className="hover:text-clay">{item.name}</Link> : item.name}{item.size && <span className="text-muted"> · Size {item.size}</span>}</span>
                 <span className="tabular-nums text-muted">{item.quantity} × {moneyPaise(item.unitPricePaise)}</span>
               </li>
             ))}

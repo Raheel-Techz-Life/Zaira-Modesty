@@ -22,6 +22,7 @@ export const storefrontContentSchema = z.object({
   storyBody: z.string().trim().min(1).max(500),
   storySecondBody: z.string().trim().min(1).max(300),
   storyImage: imageSource,
+  heroImage: imageSource,
   careKicker: z.string().trim().min(1).max(80),
   careHeading: z.string().trim().min(1).max(100),
   careIntro: z.string().trim().min(1).max(250),
@@ -62,29 +63,30 @@ export const storefrontContentSchema = z.object({
 export type StorefrontContent = z.infer<typeof storefrontContentSchema>;
 
 export const defaultStorefrontContent: StorefrontContent = {
-  announcement: 'Thoughtful hijabs for every day',
-  heroEyebrow: 'For the way you choose to show up',
-  heroTitle: 'Your day,',
-  heroAccent: 'your way.',
-  heroBody: 'Hijabs that feel like you. Thoughtful textures, easy-to-love colours and comfort for every version of your day.',
-  heroCta: 'Find your everyday hijab',
-  collectionKicker: 'The Zaira collection',
-  collectionHeading: 'A little lovely, every day.',
-  collectionIntro: 'Find the fabric and feeling that fit your day.',
-  styleHeading: 'A good hijab fits your life, not the other way around.',
-  styleBody: 'School runs, long days, last-minute plans. Choose a fabric that feels comfortable, take the time you need with your drape, and make it your own.',
+  announcement: 'New abayas in lengths 52–60 · Delivered across India',
+  heroEyebrow: 'Abayas for every day & every occasion',
+  heroTitle: 'Grace,',
+  heroAccent: 'in every layer.',
+  heroBody: 'Flowing abayas in considered fabrics and timeless cuts — made to move with your day, from morning errands to Eid evenings.',
+  heroCta: 'Shop abayas',
+  collectionKicker: 'The Zaira edit',
+  collectionHeading: 'Find your silhouette.',
+  collectionIntro: 'Everyday essentials, open and closed cuts, and pieces for the days that matter.',
+  styleHeading: 'A good abaya fits your life, not the other way around.',
+  styleBody: 'Long days, school runs, family dinners. Choose a fabric that breathes, a length that sits just right, and a cut that feels like you.',
   storyKicker: 'A note from Haniya',
   storyHeading: 'Modesty is personal. So is your style.',
-  storyBody: 'Zaira is for the everyday rituals, the last-minute plans and the moments you want to feel a little more like yourself. We bring together wearable hijabs with considered colours and comforting textures — so getting dressed feels simple, and entirely yours.',
-  storySecondBody: 'However you wear it, we hope each piece helps you feel at home in your own style.',
-  storyImage: '/images/unsplash-brown-hijab.jpg',
+  storyBody: 'Zaira began with a simple wish: abayas that feel as good as they look. Each piece is chosen for its fabric, its fall and its finish — so getting dressed feels effortless, elegant and entirely yours.',
+  storySecondBody: 'However you wear it, we hope each abaya helps you feel at home in your own style.',
+  storyImage: '/images/abaya-mocha.svg',
+  heroImage: '/images/abaya-onyx.svg',
   careKicker: 'A little care goes a long way',
-  careHeading: 'Keep your favourites lovely.',
-  careIntro: 'A few gentle habits can help your hijabs stay soft, fresh and ready for tomorrow.',
+  careHeading: 'Keep your abayas beautiful.',
+  careIntro: 'A few gentle habits keep the drape soft, the colour deep and the fabric ready for tomorrow.',
   faqKicker: 'A few helpful things',
   faqHeading: 'Questions, answered.',
-  faqIntro: 'Still deciding? Here are a few notes to help you find your Zaira favourite.',
-  footerTagline: 'Thoughtful hijabs for all your everyday moments. Wear what feels like you.',
+  faqIntro: 'Still deciding? Here are a few notes to help you find your Zaira abaya.',
+  footerTagline: 'Elegant abayas for all your everyday moments. Wear what feels like you.',
   instagramUrl: 'https://www.instagram.com/zaira_modesty_/',
   legalName: '',
   contactEmail: '',
@@ -107,9 +109,38 @@ export const defaultStorefrontContent: StorefrontContent = {
   },
 };
 
+/**
+ * The store started out as a hijab shop. A homepage saved back then still holds the old hijab
+ * wording; any field that is exactly an old default is swapped for the new abaya default, while
+ * anything the owner wrote herself is kept.
+ */
+const LEGACY_HIJAB_DEFAULTS: Partial<Record<keyof StorefrontContent, string>> = {
+  announcement: 'Thoughtful hijabs for every day',
+  heroEyebrow: 'For the way you choose to show up',
+  heroTitle: 'Your day,',
+  heroAccent: 'your way.',
+  heroBody: 'Hijabs that feel like you. Thoughtful textures, easy-to-love colours and comfort for every version of your day.',
+  heroCta: 'Find your everyday hijab',
+  collectionKicker: 'The Zaira collection',
+  collectionHeading: 'A little lovely, every day.',
+  collectionIntro: 'Find the fabric and feeling that fit your day.',
+  styleHeading: 'A good hijab fits your life, not the other way around.',
+  styleBody: 'School runs, long days, last-minute plans. Choose a fabric that feels comfortable, take the time you need with your drape, and make it your own.',
+  storyBody: 'Zaira is for the everyday rituals, the last-minute plans and the moments you want to feel a little more like yourself. We bring together wearable hijabs with considered colours and comforting textures — so getting dressed feels simple, and entirely yours.',
+  storySecondBody: 'However you wear it, we hope each piece helps you feel at home in your own style.',
+  storyImage: '/images/unsplash-brown-hijab.jpg',
+  careHeading: 'Keep your favourites lovely.',
+  careIntro: 'A few gentle habits can help your hijabs stay soft, fresh and ready for tomorrow.',
+  faqIntro: 'Still deciding? Here are a few notes to help you find your Zaira favourite.',
+  footerTagline: 'Thoughtful hijabs for all your everyday moments. Wear what feels like you.',
+};
+
 /** Fills anything a saved homepage is missing (e.g. sections added after it was saved) from the defaults. */
 export function mergeStorefrontContent(stored: unknown): StorefrontContent {
-  const saved = (stored && typeof stored === 'object' ? stored : {}) as Partial<StorefrontContent>;
+  const raw = (stored && typeof stored === 'object' ? stored : {}) as Record<string, unknown>;
+  const saved = Object.fromEntries(Object.entries(raw).filter(([key, value]) => (
+    LEGACY_HIJAB_DEFAULTS[key as keyof StorefrontContent] !== value
+  ))) as Partial<StorefrontContent>;
   const parsed = storefrontContentSchema.safeParse({
     ...defaultStorefrontContent,
     ...saved,

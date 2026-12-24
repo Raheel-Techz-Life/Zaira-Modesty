@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900" fill="none">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAE0D2"/><stop offset="1" stop-color="#D9CAB6"/></linearGradient></defs>
+<rect width="600" height="900" fill="url(#g)"/>
+<circle cx="300" cy="330" r="250" fill="#E3D6C4"/>
+<g transform="translate(-480,-330) scale(2.6)"><ellipse cx="300" cy="852" rx="230" ry="20" fill="#000" fill-opacity=".08"/>
+<g transform="translate(300,0) scale(.8,1) translate(-300,0)">
+<path d="M190,300 C222,272 378,272 410,300 C440,340 470,420 492,520 C500,556 488,572 462,566 C452,604 472,700 502,812 C470,838 400,848 300,848 C200,848 130,838 98,812 C128,700 148,604 138,566 C112,572 100,556 108,520 C130,420 160,340 190,300 Z" fill="#2A2420"/>
+<path d="M246,560 C236,660 224,750 214,842" stroke="#E3CFA9" stroke-width="1.3" fill="none" stroke-opacity="0.0" stroke-linecap="round"/>
+<path d="M354,560 C364,660 376,750 386,842" stroke="#E3CFA9" stroke-width="1.3" fill="none" stroke-opacity="0.0" stroke-linecap="round"/>
+<path d="M280,600 C276,690 272,770 268,846" stroke="#E3CFA9" stroke-width="1.3" fill="none" stroke-opacity="0.0" stroke-linecap="round"/>
+<path d="M320,600 C324,690 328,770 332,846" stroke="#E3CFA9" stroke-width="1.3" fill="none" stroke-opacity="0.0" stroke-linecap="round"/>
+<path d="M214,344 C196,420 176,490 158,552" stroke="#E3CFA9" stroke-width="1.3" fill="none" stroke-opacity="0.0" stroke-linecap="round"/>
+<path d="M386,344 C404,420 424,490 442,552" stroke="#E3CFA9" stroke-width="1.3" fill="none" stroke-opacity="0.0" stroke-linecap="round"/>
+<path d="M112,532 C122,548 140,556 160,556" stroke="#E3CFA9" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+<path d="M488,532 C478,548 460,556 440,556" stroke="#E3CFA9" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+<path d="M98,812 C130,838 200,848 300,848 C400,848 470,838 502,812" stroke="#E3CFA9" stroke-width="2" fill="none" stroke-opacity=".8"/>
+</g><g transform="translate(300,268) scale(.7) translate(-300,-262)">
+<path d="M300,116 C336,116 356,144 356,182 C356,214 346,236 334,250 C372,262 404,284 414,318 C392,352 350,372 300,382 C250,372 208,352 186,318 C196,284 228,262 266,250 C254,236 244,214 244,182 C244,144 264,116 300,116 Z" fill="#B79A7A"/>
+<ellipse cx="300" cy="190" rx="31" ry="43" fill="#E2CCB0"/>
+<path d="M244,182 C244,144 264,116 300,116 C336,116 356,144 356,182" stroke="#E3CFA9" stroke-width="1.2" fill="none" stroke-opacity=".5"/>
+</g>
+
+</g>
+</svg>

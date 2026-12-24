@@ -25,7 +25,7 @@ export default function ProductPublishControl({ id, active }: { id: string; acti
 
   return (
     <div className="shrink-0 text-right">
-      <button type="button" onClick={toggle} disabled={busy} className="border border-[#ded5cd] px-3 py-2 text-[9px] uppercase tracking-[.12em] disabled:opacity-50">
+      <button type="button" onClick={toggle} disabled={busy} className="border border-[#E3DBCF] px-3 py-2 text-[9px] uppercase tracking-[.12em] disabled:opacity-50">
         {busy ? 'Saving…' : active ? 'Take off store' : 'Publish to store'}
       </button>
       {error && <p role="alert" className="mt-2 max-w-48 text-[10px] leading-4 text-red-700">{error}</p>}

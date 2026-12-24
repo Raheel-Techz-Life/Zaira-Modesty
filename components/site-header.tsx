@@ -11,6 +11,7 @@ import type { Viewer } from '@/lib/auth';
 
 const NAV = [
   { href: '/collections', label: 'Shop all' },
+  { href: '/collections?kind=abaya', label: 'Abayas' },
   { href: '/collections?kind=hijab', label: 'Hijabs' },
   { href: '/collections?kind=accessory', label: 'Accessories' },
   { href: '/collections?kind=hamper', label: 'Gift hampers' },
@@ -92,13 +93,13 @@ export default function SiteHeader({ viewer, announcement, instagramUrl }: { vie
           {Array.from({ length: 8 }).map((_, i) => (
             <span key={i} className="inline-flex items-center gap-12">
               <span>{announcement}</span><Sparkles size={11} className="text-taupe" aria-hidden="true" />
-              <span>Free gift wrapping on hampers</span><Sparkles size={11} className="text-taupe" aria-hidden="true" />
+              <span>Secure checkout · UPI, cards &amp; net banking</span><Sparkles size={11} className="text-taupe" aria-hidden="true" />
             </span>
           ))}
         </div>
       </div>
 
-      <header className={`sticky top-0 z-40 border-b transition-all duration-300 ${scrolled ? 'border-line bg-ivory/90 shadow-[0_6px_30px_-18px_rgba(58,44,36,.35)] backdrop-blur-xl' : 'border-transparent bg-ivory'}`}>
+      <header className={`sticky top-0 z-40 border-b transition-all duration-300 ${scrolled ? 'border-line bg-ivory/90 shadow-[0_6px_30px_-18px_rgba(23,20,15,.35)] backdrop-blur-xl' : 'border-transparent bg-ivory'}`}>
         <div className={`container-x grid grid-cols-[1fr_auto_1fr] items-center transition-all duration-300 ${scrolled ? 'h-[60px] sm:h-[68px]' : 'h-[64px] sm:h-[84px]'}`}>
           <div className="flex items-center gap-1">
             <button type="button" className="icon-btn -ml-2 lg:hidden" aria-label="Open menu" onClick={() => setMenuOpen(true)}>

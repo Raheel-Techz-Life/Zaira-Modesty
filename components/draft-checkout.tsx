@@ -19,7 +19,7 @@ const preparedOrderSchema = z.object({
   subtotalPaise: z.number().int(),
   amountPaise: z.number().int(),
   shippingPaise: z.number().int(),
-  items: z.array(z.object({ id: z.string(), name: z.string(), unitPricePaise: z.number().int(), quantity: z.number().int() })),
+  items: z.array(z.object({ id: z.string(), name: z.string(), size: z.string().optional(), unitPricePaise: z.number().int(), quantity: z.number().int() })),
 });
 const verifiedPaymentSchema = z.object({ orderNumber: z.string(), confirmed: z.literal(true) });
 
@@ -74,11 +74,17 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
   const [error, setError] = useState('');
 
   const catalogById = useMemo(() => new Map(catalog.map((p) => [p.id, p])), [catalog]);
+  // A line can be paid for only if the product is still live and, when it comes in sizes, a valid size is chosen.
+  const sizeOk = (product: Product, size?: string) => product.sizes.length === 0 ? !size : Boolean(size && product.sizes.includes(size));
   const availableItems = items.flatMap((item) => {
-    const product = catalogById.get(item.id);
-    return product ? [{ ...item, product }] : [];
+    const product = catalogById.get(item.product.id);
+    return product && sizeOk(product, item.size) ? [{ ...item, product }] : [];
   });
-  const unavailableItems = items.filter((item) => !catalogById.has(item.id));
+  const unavailableItems = items.filter((item) => !catalogById.has(item.product.id));
+  const needsSizeItems = items.filter((item) => {
+    const product = catalogById.get(item.product.id);
+    return product && !sizeOk(product, item.size);
+  });
   // A reviewed order is priced by the server for exactly these items. If the bag changes afterwards,
   // drop it so the customer re-reviews — they can never pay for a different bag than the one priced.
   const bagSignature = items.map((item) => `${item.id}x${item.qty}`).sort().join(',');
@@ -117,6 +123,10 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
       setError('Remove the unavailable items from your bag first.');
       return;
     }
+    if (needsSizeItems.length > 0) {
+      setError('Choose a size for every abaya in your bag first.');
+      return;
+    }
     if (!checkoutConfigured || busy || unconfirmedPaymentOrder || !hydrated) return;
     const details = readCustomer(event.currentTarget);
     const giftForm = new FormData(event.currentTarget);
@@ -134,7 +144,7 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          items: availableItems.map((item) => ({ id: item.id, quantity: item.qty })),
+          items: availableItems.map((item) => ({ id: item.product.id, ...(item.size ? { size: item.size } : {}), quantity: item.qty })),
           expectedSubtotalPaise: subtotalPaise,
           customer: details,
           saveAddress: Boolean(viewer) && selectedAddressId === 'new' && saveAddress && !isGift,
@@ -177,7 +187,7 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
         order_id: order.providerOrderId,
         prefill: { name: customer.name, email: customer.email, contact: customer.phone },
         notes: { order_number: order.orderNumber },
-        theme: { color: '#A65F4B' },
+        theme: { color: '#17140F' },
         handler: async (result) => {
           paymentResponseReceived = true;
           try {
@@ -267,11 +277,11 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
               </summary>
               <ul className="divide-y divide-line border-t border-line px-4">
                 {items.map((item) => {
-                  const product = catalogById.get(item.id);
+                  const product = catalogById.get(item.product.id);
                   return (
                     <li key={item.id} className="flex items-center gap-3 py-3">
                       <img src={product?.image || item.product.image} alt="" className="h-14 w-11 rounded-lg object-cover" />
-                      <span className="min-w-0 flex-1 truncate text-[14px]">{product?.name ?? item.product.name} <span className="text-muted">× {item.qty}</span></span>
+                      <span className="min-w-0 flex-1 truncate text-[14px]">{product?.name ?? item.product.name}{item.size ? <span className="text-muted"> · Size {item.size}</span> : null} <span className="text-muted">× {item.qty}</span></span>
                       <span className="text-[13.5px] tabular-nums">{product ? moneyPaise(Math.round(product.price * 100) * item.qty) : '—'}</span>
                     </li>
                   );
@@ -292,6 +302,22 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
                   <ul className="mt-2 space-y-1">
                     {unavailableItems.map((item) => (
                       <li key={item.id} className="flex items-center justify-between gap-3"><span>{item.product.name}</span><button type="button" onClick={() => removeItem(item.id)} className="underline underline-offset-4">Remove</button></li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {needsSizeItems.length > 0 && (
+                <div role="alert" className="mb-5 rounded-2xl border border-clay/30 bg-clay/5 p-4 text-[13.5px] text-clay">
+                  Please choose a size for:
+                  <ul className="mt-2 space-y-1">
+                    {needsSizeItems.map((item) => (
+                      <li key={item.id} className="flex items-center justify-between gap-3">
+                        <span>{item.product.name}</span>
+                        <span className="flex gap-3">
+                          <Link href={`/products/${item.product.slug}`} className="font-medium underline underline-offset-4">Choose size</Link>
+                          <button type="button" onClick={() => removeItem(item.id)} className="underline underline-offset-4">Remove</button>
+                        </span>
+                      </li>
                     ))}
                   </ul>
                 </div>
@@ -429,7 +455,7 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
           <h2 className="font-serif text-[26px]">Order summary</h2>
           <ul className="mt-4 divide-y divide-line">
             {items.map((item) => {
-              const product = catalogById.get(item.id);
+              const product = catalogById.get(item.product.id);
               return (
                 <li key={item.id} className="flex items-center gap-3 py-3">
                   <span className="relative shrink-0">
@@ -438,7 +464,7 @@ export default function DraftCheckout({ catalog, checkoutConfigured, viewer, add
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-serif text-[17px]">{product?.name ?? item.product.name}</p>
-                    <p className="text-[12px] text-muted">{product ? product.category : 'No longer available'}</p>
+                    <p className="text-[12px] text-muted">{product ? (item.size ? `Size ${item.size}` : product.category) : 'No longer available'}</p>
                   </div>
                   <p className="text-[14px] tabular-nums">{product ? moneyPaise(Math.round(product.price * 100) * item.qty) : '—'}</p>
                 </li>

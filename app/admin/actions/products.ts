@@ -8,6 +8,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/admin-auth';
 import { createClient } from '@/lib/supabase/server';
+import { PRODUCT_KIND_VALUES, normaliseSizes, type ProductKind } from '@/lib/products';
 
 const productImageBucket = 'product-images';
 const maxImageSize = 5 * 1024 * 1024;
@@ -26,7 +27,8 @@ const productSchema = z.object({
   price: z.coerce.number().positive('Enter a price above zero.').max(1000000),
   compareAt: z.coerce.number().positive().max(1000000).optional(),
   category: z.string().trim().min(2, 'Choose a category.').max(60),
-  kind: z.enum(['hijab', 'accessory', 'hamper']).optional(),
+  kind: z.enum(PRODUCT_KIND_VALUES).optional(),
+  sizes: z.array(z.string().max(12)).max(12).optional(),
   color: z.string().trim().max(80),
   pattern: z.string().trim().max(80),
   fabric: z.string().trim().max(160),
@@ -66,6 +68,7 @@ function parseProductForm(formData: FormData): ProductInput {
     bundleIds: has('bundleIds') ? JSON.parse(String(formData.get('bundleIds') || '[]')) : undefined,
     inStock: has('inStockField') ? formData.get('inStock') === 'on' : undefined,
     featured: has('featuredField') ? formData.get('featured') === 'on' : undefined,
+    sizes: has('sizes') ? normaliseSizes(String(formData.get('sizes') || '')) : undefined,
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Invalid product details.');
   return parsed.data;
@@ -115,11 +118,12 @@ async function getCategoryId(supabase: Supabase, categoryName: string) {
   return data.id as string;
 }
 
-function inferKind(category: string): 'hijab' | 'accessory' | 'hamper' {
+function inferKind(category: string): ProductKind {
   const c = category.toLowerCase();
   if (c.includes('hamper') || c.includes('gift')) return 'hamper';
   if (c.includes('accessor')) return 'accessory';
-  return 'hijab';
+  if (c.includes('hijab') || c.includes('scarf') || c.includes('stole')) return 'hijab';
+  return 'abaya';
 }
 
 function columns(product: ProductInput, categoryId: string, main: string, gallery?: string[]) {
@@ -142,12 +146,15 @@ function columns(product: ProductInput, categoryId: string, main: string, galler
     ...(product.bundleIds ? { bundle_product_ids: product.kind === 'hamper' ? product.bundleIds : [] } : {}),
     ...(product.inStock !== undefined ? { in_stock: product.inStock } : {}),
     ...(product.featured !== undefined ? { featured: product.featured } : {}),
+    // Hampers are sold as one set, so they never carry sizes.
+    ...(product.sizes !== undefined ? { sizes: product.kind === 'hamper' ? [] : product.sizes } : {}),
   };
 }
 
 function friendly(message: string) {
   if (/products_slug_key|duplicate key/i.test(message)) return 'Another product already uses this store link. Change the link and try again.';
-  if (/column .*(kind|gallery|bundle_product_ids|in_stock)/i.test(message)) return 'Run the latest database migration (supabase/migrations/20261212000000_accounts_hampers_delivery.sql) to save hampers, galleries and stock.';
+  if (/products_kind_check/i.test(message)) return 'Your database does not know the “Abaya” type yet. Open the dashboard Home tab, copy the one-time database update and run it in Supabase.';
+  if (/column .*(kind|gallery|bundle_product_ids|in_stock|sizes)/i.test(message)) return 'Your database is missing the latest update. Open the dashboard Home tab, copy the one-time database update and run it in Supabase.';
   return message;
 }
 
@@ -163,7 +170,7 @@ function missingForPublish(p: { name?: string; image_url?: string; description?:
   if (!p.price_paise || p.price_paise < 100) missing.push('a price of at least ₹1');
   if (!p.image_url?.trim()) missing.push('a photo');
   if (!p.description?.trim()) missing.push('a description');
-  if ((p.kind ?? 'hijab') === 'hijab' && !p.fabric?.trim()) missing.push('the fabric');
+  if ((p.kind === 'abaya' || p.kind === 'hijab') && !p.fabric?.trim()) missing.push('the fabric');
   return missing;
 }
 
@@ -180,9 +187,14 @@ async function createProductImpl(formData: FormData): Promise<string> {
     if (missing.length) throw new Error(`Add ${missing.join(', ')} before publishing — or save as a draft.`);
   }
   let { data, error } = await supabase.from('products').insert({ ...row, active: publish }).select('id').single();
+  if (error && /column .*sizes/i.test(error.message)) {
+    // Database is one update behind: save everything except sizes.
+    const { sizes: _s, ...withoutSizes } = row as Record<string, unknown>;
+    ({ data, error } = await supabase.from('products').insert({ ...withoutSizes, active: publish }).select('id').single());
+  }
   if (error && /column/i.test(error.message)) {
     // Older schema: save the core fields so the owner is never blocked.
-    const { kind: _k, gallery: _g, bundle_product_ids: _b, in_stock: _i, ...legacy } = row as Record<string, unknown>;
+    const { kind: _k, gallery: _g, bundle_product_ids: _b, in_stock: _i, sizes: _s2, ...legacy } = row as Record<string, unknown>;
     ({ data, error } = await supabase.from('products').insert({ ...legacy, active: publish }).select('id').single());
   }
   if (error || !data) throw new Error(friendly(error?.message ?? 'Could not save the product.'));
@@ -205,7 +217,12 @@ async function updateProductImpl(formData: FormData) {
     const missing = missingForPublish({ ...row, kind: product.kind });
     if (missing.length) throw new Error(`This item is live. Add ${missing.join(', ')} before saving.`);
   }
-  const { error } = await supabase.from('products').update(row).eq('id', id.data);
+  let { error } = await supabase.from('products').update(row).eq('id', id.data);
+  if (error && /column .*sizes/i.test(error.message)) {
+    // Database is one update behind: save everything except sizes.
+    const { sizes: _s, ...withoutSizes } = row as Record<string, unknown>;
+    ({ error } = await supabase.from('products').update(withoutSizes).eq('id', id.data));
+  }
   if (error) throw new Error(friendly(error.message));
   revalidateCatalogue(product.slug, existing.slug);
 }
